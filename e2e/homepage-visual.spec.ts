@@ -26,7 +26,10 @@ test.describe("homepage visual QA", () => {
       { timeout: 20000 }
     );
     const coverageImages = await page.locator(".coverage-image img").evaluateAll((images) =>
-      images.map((image) => ({ alt: image.alt, naturalWidth: image.naturalWidth }))
+      images.map((element) => {
+        const image = element as HTMLImageElement;
+        return { alt: image.alt, naturalWidth: image.naturalWidth };
+      })
     );
     expect(coverageImages).toHaveLength(6);
     expect(coverageImages.every(({ alt, naturalWidth }) => alt.trim().length > 0 && naturalWidth > 0)).toBe(true);
