@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRef } from "react";
 import { QuoteForm, type QuoteFormHandle } from "../components/quote-form";
 import { SiteFooter, SiteHeader } from "../components/site-navigation";
@@ -7,11 +8,39 @@ import { useAnalyticsConsent } from "../components/consent-provider";
 import { products, type FormProductId } from "../content/site";
 import { track } from "../lib/analytics";
 
+const productImages: Record<FormProductId, { src: string; alt: string }> = {
+  auto: {
+    src: "https://images.unsplash.com/photo-1629897874832-a2e2f0d3715d?auto=format&fit=crop&w=900&q=80",
+    alt: "Automóvil moderno estacionado en un entorno urbano"
+  },
+  moto: {
+    src: "https://images.unsplash.com/photo-1565180925472-a983b99bd6f5?auto=format&fit=crop&w=900&q=80",
+    alt: "Motociclista circulando por una calle urbana"
+  },
+  hogar: {
+    src: "https://images.unsplash.com/photo-1758565811176-ccd94357a844?auto=format&fit=crop&w=900&q=80",
+    alt: "Interior de una vivienda contemporánea y luminosa"
+  },
+  consorcio: {
+    src: "https://images.unsplash.com/photo-1551361415-69c87624334f?auto=format&fit=crop&w=900&q=80",
+    alt: "Edificio residencial moderno"
+  },
+  bicicleta: {
+    src: "https://images.unsplash.com/photo-1580194685241-2d7718de3b95?auto=format&fit=crop&w=900&q=80",
+    alt: "Ciclista circulando por una ciudad"
+  },
+  caucion_alquiler: {
+    src: "https://images.unsplash.com/photo-1722487631997-cf1e0f92c2c4?auto=format&fit=crop&w=900&q=80",
+    alt: "Llaves de acceso a una vivienda"
+  }
+};
+
 const landingProducts = products.map((product) => ({
   id: product.formId,
   title: product.landingTitle,
   description: product.landingShortDescription,
-  category: product.category
+  category: product.category,
+  image: productImages[product.formId]
 }));
 
 const companies = [
@@ -93,11 +122,16 @@ export default function Home() {
         <section className="section assurance-section assurance-section-redesign" id="aseguradoras">
           <div className="container">
             <div className="assurance-editorial">
-              <div
-                className="assurance-editorial-image"
-                role="img"
-                aria-label="Edificio residencial contemporáneo con balcones y espacios luminosos"
-              />
+              <div className="assurance-editorial-image">
+                <Image
+                  src="https://images.unsplash.com/photo-1565363887715-8884629e09ee?auto=format&fit=crop&w=1400&q=82"
+                  alt="Edificio residencial contemporáneo con balcones y espacios luminosos"
+                  fill
+                  sizes="(max-width: 700px) 100vw, 40vw"
+                  unoptimized
+                  loading="lazy"
+                />
+              </div>
               <div className="assurance-editorial-copy">
                 <span className="eyebrow">ASESORAMIENTO PERSONALIZADO</span>
                 <h2>Alternativas según cada solicitud.</h2>
@@ -144,11 +178,16 @@ export default function Home() {
             <div className="coverage-grid coverage-grid-redesign">
               {landingProducts.map((product) => (
                 <article className="coverage-card coverage-card-redesign" key={product.id}>
-                  <div
-                    className={`coverage-image coverage-image-${product.id}`}
-                    role="img"
-                    aria-label={`Imagen ilustrativa de ${product.title.toLowerCase()}`}
-                  />
+                  <div className="coverage-image">
+                    <Image
+                      src={product.image.src}
+                      alt={product.image.alt}
+                      fill
+                      sizes="(max-width: 560px) 100vw, (max-width: 1000px) 50vw, 33vw"
+                      unoptimized
+                      loading="lazy"
+                    />
+                  </div>
                   <div className="coverage-card-top">
                     <span className="coverage-category">{product.category}</span>
                   </div>
