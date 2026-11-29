@@ -21,10 +21,15 @@ test.describe("homepage visual QA", () => {
       for (const image of Array.from(document.images)) image.loading = "eager";
     });
     await page.waitForFunction(
-      () => Array.from(document.images).every((image) => image.complete),
+      () => Array.from(document.images).every((image) => image.complete && image.naturalWidth > 0),
       null,
-      { timeout: 10000 }
-    ).catch(() => undefined);
+      { timeout: 20000 }
+    );
+    const coverageImages = await page.locator(".coverage-image img").evaluateAll((images) =>
+      images.map((image) => ({ alt: image.alt, naturalWidth: image.naturalWidth }))
+    );
+    expect(coverageImages).toHaveLength(6);
+    expect(coverageImages.every(({ alt, naturalWidth }) => alt.trim().length > 0 && naturalWidth > 0)).toBe(true);
     await page.evaluate(() => window.scrollTo(0, 0));
     await mkdir("artifacts", { recursive: true });
     await page.screenshot({ path: "artifacts/homepage-desktop.png", fullPage: true });
@@ -41,10 +46,15 @@ test.describe("homepage visual QA", () => {
       for (const image of Array.from(document.images)) image.loading = "eager";
     });
     await page.waitForFunction(
-      () => Array.from(document.images).every((image) => image.complete),
+      () => Array.from(document.images).every((image) => image.complete && image.naturalWidth > 0),
       null,
-      { timeout: 10000 }
-    ).catch(() => undefined);
+      { timeout: 20000 }
+    );
+    const coverageImages = await page.locator(".coverage-image img").evaluateAll((images) =>
+      images.map((image) => ({ alt: image.alt, naturalWidth: image.naturalWidth }))
+    );
+    expect(coverageImages).toHaveLength(6);
+    expect(coverageImages.every(({ alt, naturalWidth }) => alt.trim().length > 0 && naturalWidth > 0)).toBe(true);
     await page.evaluate(() => window.scrollTo(0, 0));
     await mkdir("artifacts", { recursive: true });
     await page.screenshot({ path: "artifacts/homepage-mobile.png", fullPage: true });
