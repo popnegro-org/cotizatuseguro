@@ -52,11 +52,11 @@ for (const productCase of productCases) {
     await expect(page.locator("#phone")).toHaveCount(0);
     await fillRiskFields(page, productCase.requiredFields);
     if (productCase.product === "hogar") await page.locator("#hogar-rooms").fill("3");
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: /Continuar con mis datos/ }).click();
     await expect(page.getByLabel("Nombre y apellido *")).toBeVisible();
     await expect(page.getByLabel("WhatsApp *")).toBeVisible();
     await expect(page.locator("#" + productCase.requiredFields[0])).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Enviar y continuar por WhatsApp" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Enviar solicitud" })).toBeVisible();
     expect(leadApiCalls).toBe(0);
   });
 }
@@ -90,13 +90,13 @@ test("la solicitud conserva atribución UTM y gclid al registrar el lead", async
   await page.goto("/?utm_source=qa-source&utm_medium=qa-medium&utm_campaign=pmv-regression&utm_content=cta-form&utm_term=seguro-auto&gclid=GCLID-QA-123");
   await page.locator("#cotizar").scrollIntoViewIfNeeded();
   await fillRiskFields(page, ["auto-make", "auto-model", "auto-year"]);
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: /Continuar con mis datos/ }).click();
   await page.getByLabel("Nombre y apellido *").fill("QA Atribución");
   await page.getByLabel("WhatsApp *").fill("+54 261 555 0101");
   await page.getByLabel("Provincia *").selectOption("Mendoza");
   await page.getByLabel("Localidad o departamento *").fill("Godoy Cruz");
   await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Enviar y continuar por WhatsApp" }).click();
+  await page.getByRole("button", { name: "Enviar solicitud" }).click();
   await expect.poll(() => capturedPayload).not.toBeNull();
   const payload = capturedPayload as unknown as { attribution: Record<string, string>; email: string };
   expect(payload.email).toBe("");
@@ -119,7 +119,7 @@ test("cambiar producto en Tu seguro reinicia los campos del riesgo", async ({ pa
   await expect(page.locator("#auto-make")).toHaveCount(0);
   await page.locator("#hogar-rooms").fill("3");
   await page.locator("#hogar-occupancy").selectOption("propia");
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: /Continuar con mis datos/ }).click();
   await expect(page.getByLabel("Nombre y apellido *")).toBeVisible();
 });
 
