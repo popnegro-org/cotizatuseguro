@@ -95,6 +95,15 @@ export const QuoteForm = forwardRef<QuoteFormHandle, QuoteFormProps>(function Qu
     selectProduct: chooseProduct
   }));
 
+  function updateRiskField<K extends keyof FormState>(key: K, value: FormState[K]) {
+    setForm((current) => ({ ...current, [key]: value }));
+    setFieldErrors((current) => {
+      const next = { ...current };
+      delete next[String(key)];
+      return next;
+    });
+  }
+
   function validateRiskStep(): boolean {
     const errors: Record<string, string> = {};
     const required = form.product === "auto" || form.product === "moto"
@@ -107,18 +116,30 @@ export const QuoteForm = forwardRef<QuoteFormHandle, QuoteFormProps>(function Qu
       if (!String(form[key as keyof FormState] ?? "").trim()) errors[key] = "Completá este dato para continuar.";
     }
     if (form.product === "hogar" && !form.homeSqm.trim() && !form.rooms.trim()) {
-      errors.homeSqm = "Indicá los metros aproximados o la cantidad de ambientes.";
+      errors.homeSqm = "Completá al menos uno de los dos datos.";
     }
-    if (["auto", "moto", "bicicleta"].includes(form.product)) {
+    if (["auto", "moto", "bicicleta"].includes(form.product) && form.year.trim()) {
       const year = Number(form.year);
       if (!Number.isInteger(year) || year < 1900 || year > new Date().getFullYear() + 1) errors.year = "Ingresá un año válido.";
+    }
+    for (const key of ["homeSqm", "insuredAmount", "monthlyRent"] as const) {
+      const value = form[key].trim();
+      if (value && (!Number.isFinite(Number(value)) || Number(value) <= 0)) {
+        errors[key] = "Ingresá un valor mayor a cero.";
+      }
+    }
+    if (form.rooms.trim() && (!Number.isInteger(Number(form.rooms)) || Number(form.rooms) < 1 || Number(form.rooms) > 30)) {
+      errors.rooms = "Indicá entre 1 y 30 ambientes.";
+    }
+    if (form.contractDuration.trim() && (!Number.isInteger(Number(form.contractDuration)) || Number(form.contractDuration) < 1 || Number(form.contractDuration) > 120)) {
+      errors.contractDuration = "Indicá una duración de 1 a 120 meses.";
     }
     setFieldErrors(errors);
     const firstInvalid = Object.keys(errors)[0];
     if (firstInvalid) {
       const productFieldIds: Record<string, string> = {
         make: form.product + "-make", model: form.product + "-model", year: form.product + "-year",
-        homeSqm: form.product + "-homeSqm",
+        homeSqm: form.product + "-homeSqm", rooms: "hogar-rooms",
         occupancy: "hogar-occupancy", constructionMaterial: "consorcio-constructionMaterial",
         activity: "consorcio-activity", wheelSize: "bicicleta-wheelSize",
         bikeMaterial: "bicicleta-bikeMaterial", insuredAmount: "bicicleta-insuredAmount",
@@ -368,8 +389,7 @@ export const QuoteForm = forwardRef<QuoteFormHandle, QuoteFormProps>(function Qu
                 </span>
               </li>
             </ol>
-            {formStep === 2 && <p className="help">Te abro WhatsApp con el resumen de tu solicitud.</p>}
-            {formStep === 2 && <p className="privacy-note">Dejás tu nombre, WhatsApp, provincia y localidad para que podamos responderte.</p>}
+            {formStep === 2 && <p className="help">El asesor revisará tu solicitud y te contactará para continuar.</p>}
             {error && <div className="form-error" role="alert">{error}</div>}
             {success && <div className="form-success" role="status">{success}</div>}
             <form onSubmit={submit} noValidate>
@@ -426,43 +446,115 @@ export const QuoteForm = forwardRef<QuoteFormHandle, QuoteFormProps>(function Qu
                   </select>
                 </div>
                 {(form.product === "auto" || form.product === "moto") && <>
-                  <div className="field"><label htmlFor={`${form.product}-make`}>Marca *</label><input id={`${form.product}-make`} name="make" required maxLength={80} value={form.make} onChange={(e) => setForm({ ...form, make: e.target.value })} aria-required="true" /></div>
-                  <div className="field"><label htmlFor={`${form.product}-model`}>Modelo *</label><input id={`${form.product}-model`} name="model" required maxLength={80} value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} aria-required="true" /></div>
-                  <div className="field"><label htmlFor={`${form.product}-year`}>Año *</label><input id={`${form.product}-year`} name="year" required type="number" min="1900" max={new Date().getFullYear()+1} value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} aria-required="true" /></div>
-                  <div className="field"><label htmlFor={form.product + "-version"}>Versión o tipo (opcional)</label><input id={form.product + "-version"} name="version" maxLength={100} value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} /></div>
+                  <div className={"field" + (fieldErrors.make ? " has-error" : "")}>
+                    <label htmlFor={`${form.product}-make`}>Marca *</label>
+                    <input id={`${form.product}-make`} name="make" required maxLength={80} value={form.make} onChange={(e) => updateRiskField("make", e.target.value)} aria-required="true" aria-invalid={!!fieldErrors.make} aria-describedby={fieldErrors.make ? `err-${form.product}-make` : undefined} />
+                    {fieldErrors.make && <span className="field-error" id={`err-${form.product}-make`}>{fieldErrors.make}</span>}
+                  </div>
+                  <div className={"field" + (fieldErrors.model ? " has-error" : "")}>
+                    <label htmlFor={`${form.product}-model`}>Modelo *</label>
+                    <input id={`${form.product}-model`} name="model" required maxLength={80} value={form.model} onChange={(e) => updateRiskField("model", e.target.value)} aria-required="true" aria-invalid={!!fieldErrors.model} aria-describedby={fieldErrors.model ? `err-${form.product}-model` : undefined} />
+                    {fieldErrors.model && <span className="field-error" id={`err-${form.product}-model`}>{fieldErrors.model}</span>}
+                  </div>
+                  <div className={"field" + (fieldErrors.year ? " has-error" : "")}>
+                    <label htmlFor={`${form.product}-year`}>Año *</label>
+                    <input id={`${form.product}-year`} name="year" required type="number" inputMode="numeric" min="1900" max={new Date().getFullYear()+1} value={form.year} onChange={(e) => updateRiskField("year", e.target.value)} aria-required="true" aria-invalid={!!fieldErrors.year} aria-describedby={fieldErrors.year ? `err-${form.product}-year` : undefined} />
+                    {fieldErrors.year && <span className="field-error" id={`err-${form.product}-year`}>{fieldErrors.year}</span>}
+                  </div>
+                  <div className="field">
+                    <label htmlFor={form.product + "-version"}>Versión o tipo (opcional)</label>
+                    <input id={form.product + "-version"} name="version" maxLength={100} value={form.version} onChange={(e) => updateRiskField("version", e.target.value)} />
+                  </div>
                 </>}
-                {form.product === "moto" && <div className="field"><label htmlFor="moto-usage">Uso (opcional)</label><select id="moto-usage" name="usage" value={form.usage} onChange={(e) => setForm({ ...form, usage: e.target.value })}><option value="">Seleccioná una opción</option><option value="particular">Particular</option><option value="comercial">Comercial</option></select></div>}
+                {form.product === "moto" && <div className="field"><label htmlFor="moto-usage">Uso (opcional)</label><select id="moto-usage" name="usage" value={form.usage} onChange={(e) => updateRiskField("usage", e.target.value)}><option value="">Seleccioná una opción</option><option value="particular">Particular</option><option value="comercial">Comercial</option></select></div>}
                 {form.product === "hogar" && <>
-                  <div className="field"><label htmlFor="hogar-homeSqm">Metros aproximados (opcional)</label><input id="hogar-homeSqm" name="homeSqm" type="number" min="1" step="1" value={form.homeSqm} onChange={(e) => setForm({ ...form, homeSqm: e.target.value })} aria-required="true" /></div>
-                  <div className="field"><label htmlFor="hogar-rooms">Ambientes (opcional)</label><input id="hogar-rooms" name="rooms" type="number" min="1" max="30" value={form.rooms} onChange={(e) => setForm({ ...form, rooms: e.target.value })} /></div>
-                  <div className="field"><label htmlFor="hogar-occupancy">La vivienda es *</label><select id="hogar-occupancy" name="occupancy" required value={form.occupancy} onChange={(e) => setForm({ ...form, occupancy: e.target.value })} aria-required="true"><option value="">Seleccioná una opción</option><option value="propia">Propia</option><option value="alquiler">Alquiler</option></select></div>
+                  <p className="field-hint field-full" id="hogar-size-hint">Completá metros aproximados o cantidad de ambientes. Con uno de los dos alcanza.</p>
+                  <div className={"field" + (fieldErrors.homeSqm ? " has-error" : "")}>
+                    <label htmlFor="hogar-homeSqm">Metros aproximados</label>
+                    <input id="hogar-homeSqm" name="homeSqm" type="number" inputMode="numeric" min="1" step="1" value={form.homeSqm} onChange={(e) => updateRiskField("homeSqm", e.target.value)} aria-invalid={!!fieldErrors.homeSqm} aria-describedby={["hogar-size-hint", fieldErrors.homeSqm ? "err-hogar-homeSqm" : ""].filter(Boolean).join(" ")} />
+                    {fieldErrors.homeSqm && <span className="field-error" id="err-hogar-homeSqm">{fieldErrors.homeSqm}</span>}
+                  </div>
+                  <div className={"field" + (fieldErrors.rooms ? " has-error" : "")}>
+                    <label htmlFor="hogar-rooms">Ambientes</label>
+                    <input id="hogar-rooms" name="rooms" type="number" inputMode="numeric" min="1" max="30" value={form.rooms} onChange={(e) => updateRiskField("rooms", e.target.value)} aria-invalid={!!fieldErrors.rooms} aria-describedby={fieldErrors.rooms ? "err-hogar-rooms" : "hogar-size-hint"} />
+                    {fieldErrors.rooms && <span className="field-error" id="err-hogar-rooms">{fieldErrors.rooms}</span>}
+                  </div>
+                  <div className={"field field-full" + (fieldErrors.occupancy ? " has-error" : "")}>
+                    <label htmlFor="hogar-occupancy">La vivienda es *</label>
+                    <select id="hogar-occupancy" name="occupancy" required value={form.occupancy} onChange={(e) => updateRiskField("occupancy", e.target.value)} aria-required="true" aria-invalid={!!fieldErrors.occupancy} aria-describedby={fieldErrors.occupancy ? "err-hogar-occupancy" : undefined}><option value="">Seleccioná una opción</option><option value="propia">Propia</option><option value="alquiler">Alquiler</option></select>
+                    {fieldErrors.occupancy && <span className="field-error" id="err-hogar-occupancy">{fieldErrors.occupancy}</span>}
+                  </div>
                 </>}
                 {form.product === "consorcio" && <>
-                  <div className="field"><label htmlFor="consorcio-homeSqm">Metros aproximados *</label><input id="consorcio-homeSqm" name="homeSqm" required type="number" min="1" step="1" value={form.homeSqm} onChange={(e) => setForm({ ...form, homeSqm: e.target.value })} aria-required="true" /></div>
-                  <div className="field"><label htmlFor="consorcio-constructionMaterial">Material de construcción *</label><input id="consorcio-constructionMaterial" name="constructionMaterial" required maxLength={100} value={form.constructionMaterial} onChange={(e) => setForm({ ...form, constructionMaterial: e.target.value })} aria-required="true" /></div>
-                  <div className="field"><label htmlFor="consorcio-activity">Actividad *</label><input id="consorcio-activity" name="activity" required maxLength={120} value={form.activity} onChange={(e) => setForm({ ...form, activity: e.target.value })} aria-required="true" /></div>
+                  <div className={"field" + (fieldErrors.homeSqm ? " has-error" : "")}>
+                    <label htmlFor="consorcio-homeSqm">Metros aproximados *</label>
+                    <input id="consorcio-homeSqm" name="homeSqm" required type="number" inputMode="numeric" min="1" step="1" value={form.homeSqm} onChange={(e) => updateRiskField("homeSqm", e.target.value)} aria-required="true" aria-invalid={!!fieldErrors.homeSqm} aria-describedby={fieldErrors.homeSqm ? "err-consorcio-homeSqm" : undefined} />
+                    {fieldErrors.homeSqm && <span className="field-error" id="err-consorcio-homeSqm">{fieldErrors.homeSqm}</span>}
+                  </div>
+                  <div className={"field" + (fieldErrors.constructionMaterial ? " has-error" : "")}>
+                    <label htmlFor="consorcio-constructionMaterial">Material de construcción *</label>
+                    <input id="consorcio-constructionMaterial" name="constructionMaterial" required maxLength={100} value={form.constructionMaterial} onChange={(e) => updateRiskField("constructionMaterial", e.target.value)} aria-required="true" aria-invalid={!!fieldErrors.constructionMaterial} aria-describedby={fieldErrors.constructionMaterial ? "err-consorcio-constructionMaterial" : undefined} />
+                    {fieldErrors.constructionMaterial && <span className="field-error" id="err-consorcio-constructionMaterial">{fieldErrors.constructionMaterial}</span>}
+                  </div>
+                  <div className={"field field-full" + (fieldErrors.activity ? " has-error" : "")}>
+                    <label htmlFor="consorcio-activity">Actividad principal *</label>
+                    <input id="consorcio-activity" name="activity" required maxLength={120} placeholder="Ej. Edificio residencial" value={form.activity} onChange={(e) => updateRiskField("activity", e.target.value)} aria-required="true" aria-invalid={!!fieldErrors.activity} aria-describedby={fieldErrors.activity ? "err-consorcio-activity" : undefined} />
+                    {fieldErrors.activity && <span className="field-error" id="err-consorcio-activity">{fieldErrors.activity}</span>}
+                  </div>
                 </>}
                 {form.product === "bicicleta" && <>
-                  <div className="field"><label htmlFor="bicicleta-make">Marca *</label><input id="bicicleta-make" name="make" required maxLength={80} value={form.make} onChange={(e) => setForm({ ...form, make: e.target.value })} aria-required="true" /></div>
-                  <div className="field"><label htmlFor="bicicleta-model">Modelo *</label><input id="bicicleta-model" name="model" required maxLength={80} value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} aria-required="true" /></div>
-                  <div className="field"><label htmlFor="bicicleta-year">Año *</label><input id="bicicleta-year" name="year" required type="number" min="1900" max={new Date().getFullYear()+1} value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} aria-required="true" /></div>
-                  <div className="field"><label htmlFor="bicicleta-wheelSize">Rodado *</label><input id="bicicleta-wheelSize" name="wheelSize" required maxLength={30} placeholder="Ej. 29”" value={form.wheelSize} onChange={(e) => setForm({ ...form, wheelSize: e.target.value })} aria-required="true" /></div>
-                  <div className="field"><label htmlFor="bicicleta-bikeMaterial">Material *</label><input id="bicicleta-bikeMaterial" name="bikeMaterial" required maxLength={80} value={form.bikeMaterial} onChange={(e) => setForm({ ...form, bikeMaterial: e.target.value })} aria-required="true" /></div>
-                  <div className="field"><label htmlFor="bicicleta-insuredAmount">Suma asegurada (ARS) *</label><input id="bicicleta-insuredAmount" name="insuredAmount" required type="number" min="1" step="0.01" value={form.insuredAmount} onChange={(e) => setForm({ ...form, insuredAmount: e.target.value })} aria-required="true" /></div>
+                  <div className={"field" + (fieldErrors.make ? " has-error" : "")}>
+                    <label htmlFor="bicicleta-make">Marca *</label>
+                    <input id="bicicleta-make" name="make" required maxLength={80} value={form.make} onChange={(e) => updateRiskField("make", e.target.value)} aria-required="true" aria-invalid={!!fieldErrors.make} aria-describedby={fieldErrors.make ? "err-bicicleta-make" : undefined} />
+                    {fieldErrors.make && <span className="field-error" id="err-bicicleta-make">{fieldErrors.make}</span>}
+                  </div>
+                  <div className={"field" + (fieldErrors.model ? " has-error" : "")}>
+                    <label htmlFor="bicicleta-model">Modelo *</label>
+                    <input id="bicicleta-model" name="model" required maxLength={80} value={form.model} onChange={(e) => updateRiskField("model", e.target.value)} aria-required="true" aria-invalid={!!fieldErrors.model} aria-describedby={fieldErrors.model ? "err-bicicleta-model" : undefined} />
+                    {fieldErrors.model && <span className="field-error" id="err-bicicleta-model">{fieldErrors.model}</span>}
+                  </div>
+                  <div className={"field" + (fieldErrors.year ? " has-error" : "")}>
+                    <label htmlFor="bicicleta-year">Año *</label>
+                    <input id="bicicleta-year" name="year" required type="number" inputMode="numeric" min="1900" max={new Date().getFullYear()+1} value={form.year} onChange={(e) => updateRiskField("year", e.target.value)} aria-required="true" aria-invalid={!!fieldErrors.year} aria-describedby={fieldErrors.year ? "err-bicicleta-year" : undefined} />
+                    {fieldErrors.year && <span className="field-error" id="err-bicicleta-year">{fieldErrors.year}</span>}
+                  </div>
+                  <div className={"field" + (fieldErrors.wheelSize ? " has-error" : "")}>
+                    <label htmlFor="bicicleta-wheelSize">Rodado *</label>
+                    <input id="bicicleta-wheelSize" name="wheelSize" required maxLength={30} placeholder="Ej. 29”" value={form.wheelSize} onChange={(e) => updateRiskField("wheelSize", e.target.value)} aria-required="true" aria-invalid={!!fieldErrors.wheelSize} aria-describedby={fieldErrors.wheelSize ? "err-bicicleta-wheelSize" : undefined} />
+                    {fieldErrors.wheelSize && <span className="field-error" id="err-bicicleta-wheelSize">{fieldErrors.wheelSize}</span>}
+                  </div>
+                  <div className={"field" + (fieldErrors.bikeMaterial ? " has-error" : "")}>
+                    <label htmlFor="bicicleta-bikeMaterial">Material *</label>
+                    <input id="bicicleta-bikeMaterial" name="bikeMaterial" required maxLength={80} placeholder="Ej. Aluminio" value={form.bikeMaterial} onChange={(e) => updateRiskField("bikeMaterial", e.target.value)} aria-required="true" aria-invalid={!!fieldErrors.bikeMaterial} aria-describedby={fieldErrors.bikeMaterial ? "err-bicicleta-bikeMaterial" : undefined} />
+                    {fieldErrors.bikeMaterial && <span className="field-error" id="err-bicicleta-bikeMaterial">{fieldErrors.bikeMaterial}</span>}
+                  </div>
+                  <div className={"field" + (fieldErrors.insuredAmount ? " has-error" : "")}>
+                    <label htmlFor="bicicleta-insuredAmount">Suma asegurada (ARS) *</label>
+                    <input id="bicicleta-insuredAmount" name="insuredAmount" required type="number" inputMode="decimal" min="1" step="0.01" placeholder="Ej. 850000" value={form.insuredAmount} onChange={(e) => updateRiskField("insuredAmount", e.target.value)} aria-required="true" aria-invalid={!!fieldErrors.insuredAmount} aria-describedby={fieldErrors.insuredAmount ? "err-bicicleta-insuredAmount" : undefined} />
+                    {fieldErrors.insuredAmount && <span className="field-error" id="err-bicicleta-insuredAmount">{fieldErrors.insuredAmount}</span>}
+                  </div>
                 </>}
                 {form.product === "caucion_alquiler" && <>
-                  <div className="field"><label htmlFor="caucion-monthlyRent">Alquiler mensual (ARS) *</label><input id="caucion-monthlyRent" name="monthlyRent" required type="number" min="1" step="0.01" value={form.monthlyRent} onChange={(e) => setForm({ ...form, monthlyRent: e.target.value })} aria-required="true" /></div>
-                  <div className="field"><label htmlFor="caucion-contractDuration">Duración del contrato (meses) *</label><input id="caucion-contractDuration" name="contractDuration" required type="number" min="1" max="120" step="1" value={form.contractDuration} onChange={(e) => setForm({ ...form, contractDuration: e.target.value })} aria-required="true" /></div>
+                  <div className={"field" + (fieldErrors.monthlyRent ? " has-error" : "")}>
+                    <label htmlFor="caucion-monthlyRent">Alquiler mensual (ARS) *</label>
+                    <input id="caucion-monthlyRent" name="monthlyRent" required type="number" inputMode="decimal" min="1" step="0.01" placeholder="Ej. 350000" value={form.monthlyRent} onChange={(e) => updateRiskField("monthlyRent", e.target.value)} aria-required="true" aria-invalid={!!fieldErrors.monthlyRent} aria-describedby={fieldErrors.monthlyRent ? "err-caucion-monthlyRent" : undefined} />
+                    {fieldErrors.monthlyRent && <span className="field-error" id="err-caucion-monthlyRent">{fieldErrors.monthlyRent}</span>}
+                  </div>
+                  <div className={"field" + (fieldErrors.contractDuration ? " has-error" : "")}>
+                    <label htmlFor="caucion-contractDuration">Duración del contrato (meses) *</label>
+                    <input id="caucion-contractDuration" name="contractDuration" required type="number" inputMode="numeric" min="1" max="120" step="1" placeholder="Ej. 24" value={form.contractDuration} onChange={(e) => updateRiskField("contractDuration", e.target.value)} aria-required="true" aria-invalid={!!fieldErrors.contractDuration} aria-describedby={fieldErrors.contractDuration ? "err-caucion-contractDuration" : undefined} />
+                    {fieldErrors.contractDuration && <span className="field-error" id="err-caucion-contractDuration">{fieldErrors.contractDuration}</span>}
+                  </div>
                 </>}
               </fieldset>
-              )}
+              )}}
 
               <div className="form-actions">
                 {formStep === 2 && <button type="button" className="button-secondary" onClick={() => { setFormStep(1); setError(""); window.setTimeout(() => document.getElementById("quote-form-title")?.focus(), 0); }}>Volver a tu seguro</button>}
                 {formStep === 1 ? (
-                  <button className="button button-wide" type="submit">Continuar <span aria-hidden="true">→</span></button>
+                  <button className="button button-wide" type="submit">Continuar con mis datos <span aria-hidden="true">→</span></button>
                 ) : (
-                  <button className="button button-wide" type="submit" disabled={busy}>{busy ? "Enviando solicitud…" : "Enviar y continuar por WhatsApp"} <span aria-hidden="true">→</span></button>
+                  <button className="button button-wide" type="submit" disabled={busy}>{busy ? "Enviando solicitud…" : "Enviar solicitud"} <span aria-hidden="true">→</span></button>
                 )}
               </div>
             </form>
