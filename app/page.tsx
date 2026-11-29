@@ -7,6 +7,7 @@ import { SiteFooter, SiteHeader } from "../components/site-navigation";
 import { useAnalyticsConsent } from "../components/consent-provider";
 import { products, type FormProductId } from "../content/site";
 import { track } from "../lib/analytics";
+import { FloatingWhatsApp } from "../components/floating-whatsapp";
 
 const productImages: Record<FormProductId, { src: string; alt: string }> = {
   auto: {
@@ -238,15 +239,7 @@ export default function Home() {
         onProductClick={chooseProduct}
       />
 
-      {!bannerVisible ? (
-        <a
-          className="floating-cta"
-          href="#cotizar"
-          onClick={() => track("cta_click", { cta_location: "floating_cta" })}
-        >
-          <span aria-hidden="true">↓</span> Ir al formulario
-        </a>
-      ) : null}
+      <FloatingWhatsApp />
     </>
   );
 }
