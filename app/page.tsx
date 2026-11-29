@@ -128,7 +128,6 @@ export default function Home() {
                   alt="Edificio residencial contemporáneo con balcones y espacios luminosos"
                   fill
                   sizes="(max-width: 700px) 100vw, 40vw"
-                  unoptimized
                   loading="lazy"
                 />
               </div>
@@ -184,7 +183,6 @@ export default function Home() {
                       alt={product.image.alt}
                       fill
                       sizes="(max-width: 560px) 100vw, (max-width: 1000px) 50vw, 33vw"
-                      unoptimized
                       loading="lazy"
                     />
                   </div>
