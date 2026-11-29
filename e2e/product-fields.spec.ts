@@ -68,14 +68,10 @@ for (const productCase of productCases) {
       await page.goto("/");
       await page.locator("#cotizar").scrollIntoViewIfNeeded();
       await page.getByLabel("Tipo de seguro *").selectOption(productCase.product);
-      const dimensions = await page.evaluate(() => {
-        const offenders = Array.from(document.querySelectorAll("body *")).map((element) => {
-          const rect = element.getBoundingClientRect();
-          return { tag: element.tagName, id: (element as HTMLElement).id, className: typeof (element as HTMLElement).className === "string" ? (element as HTMLElement).className : "", left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), text: (element.textContent || "").trim().slice(0, 60) };
-        }).filter((item) => item.right > window.innerWidth + 1 || item.left < -1).slice(0, 20);
-        return { viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth, offenders };
-      });
-      console.log("PRODUCT_OVERFLOW_DIAGNOSTIC", productCase.product, width, JSON.stringify(dimensions));
+      const dimensions = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        document: document.documentElement.scrollWidth
+      }));
       expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);
       await expect(page.locator("#" + productCase.requiredFields[0])).toBeVisible();
     }
