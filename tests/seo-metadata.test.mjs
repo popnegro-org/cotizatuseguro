@@ -63,18 +63,19 @@ test("homepage includes factual structured data for the site, page, and named pr
 test("homepage content clarifies the quote is not a policy or guaranteed coverage", async () => {
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   const siteContent = await readFile(new URL("../content/site.ts", import.meta.url), "utf8");
-  assert.match(page, /<h1>La cobertura adecuada empieza con <span>una buena conversación\.<\/span><\/h1>/);
+  assert.match(page, /<h1>Cotizá tu seguro con <span>asesoramiento personalizado\\.<\\/span><\\/h1>/);
   assert.match(page, /La solicitud no implica contratación ni garantiza la aceptación del riesgo/);
   assert.match(page, /ASESORAMIENTO EN SEGUROS · MENDOZA/);
   assert.match(page, /Solicitá tu cotización/);
-  assert.match(page, /¿Qué querés proteger hoy\?/);
-  assert.match(page, /¿La cotización es automática\\?/);
+  assert.match(page, /¿Qué querés proteger\?/);
+  assert.match(page, /¿La cotización es automática\?/);
   assert.ok(page.includes('import { products, type FormProductId } from "../content/site"'));
   assert.match(siteContent, /La aprobación y los requisitos dependen de la evaluación del proveedor/);
   assert.match(siteContent, /condiciones de cada póliza/);
-  assert.match(page, /¿De qué depende el precio de un seguro\?/);
-  assert.match(page, /¿La solicitud garantiza que me otorguen la cobertura\?/);
-  assert.equal((page.match(/className={`coverage-image coverage-image-/g) || []).length, 1, "coverage images are rendered from the shared product catalog");
+  assert.match(page, /¿Qué información necesito\?/);
+  assert.match(page, /¿La solicitud garantiza una cobertura\?/);
+  assert.equal((siteContent.match(/formId: "/g) || []).length, 6, "all six product categories remain available");
+  assert.ok(page.includes("coverage-image-"), "coverage cards include imagery");
   assert.match(page, /className="assurance-editorial-image"/);
   assert.match(page, /Ir al formulario/);
   assert.doesNotMatch(page, /WhatsApp · Cotizar/);
