@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { ConsentProvider } from "../components/consent-provider";
 import "./globals.css";
 import "./seo-pages.css";
+import "./home-refresh.css";
 
 const productionSiteUrl = "https://cotizatuseguro.com.ar";
 const socialImagePath = "https://cotizatuseguro.com.ar/opengraph-image.jpeg";

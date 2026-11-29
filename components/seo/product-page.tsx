@@ -1,10 +1,38 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { ProductSeo } from "../../content/site";
 import { SITE_URL, products } from "../../content/site";
 import { Breadcrumb } from "./breadcrumb";
 import { CtaQuote } from "./cta-quote";
 import { JsonLd, breadcrumbList, serviceSchema, webPageSchema } from "./json-ld";
 import { SiteChrome } from "./site-chrome";
+
+const coverageImages: Record<string, { src: string; alt: string }> = {
+  auto: {
+    src: "https://images.unsplash.com/photo-1629897874832-a2e2f0d3715d?auto=format&fit=crop&w=900&q=80",
+    alt: "Automóvil moderno estacionado en un entorno urbano"
+  },
+  moto: {
+    src: "https://images.unsplash.com/photo-1565180925472-a983b99bd6f5?auto=format&fit=crop&w=900&q=80",
+    alt: "Motociclista circulando por una calle urbana"
+  },
+  hogar: {
+    src: "https://images.unsplash.com/photo-1758565811176-ccd94357a844?auto=format&fit=crop&w=900&q=80",
+    alt: "Interior de una vivienda contemporánea y luminosa"
+  },
+  consorcio: {
+    src: "https://images.unsplash.com/photo-1551361415-69c87624334f?auto=format&fit=crop&w=900&q=80",
+    alt: "Edificio residencial moderno"
+  },
+  bicicleta: {
+    src: "https://images.unsplash.com/photo-1580194685241-2d7718de3b95?auto=format&fit=crop&w=900&q=80",
+    alt: "Ciclista circulando por una ciudad"
+  },
+  "caucion-alquiler": {
+    src: "https://images.unsplash.com/photo-1722487631997-cf1e0f92c2c4?auto=format&fit=crop&w=900&q=80",
+    alt: "Llaves de acceso a una vivienda"
+  }
+};
 
 export function ProductPageView({ product }: { product: ProductSeo }) {
   const path = `/seguros/${product.slug}`;
@@ -100,17 +128,44 @@ export function ProductPageView({ product }: { product: ProductSeo }) {
         </section>
       ) : null}
 
-      <section className="section seo-section">
+      <section className="section seo-section seo-other-coverages">
         <div className="container">
-          <h2>Otras coberturas</h2>
-          <ul className="seo-product-grid">
-            {otherProducts.map((p) => (
-              <li key={p.slug}>
-                <Link href={`/seguros/${p.slug}`}>
-                  <strong>{p.shortTitle}</strong>
-                </Link>
-              </li>
-            ))}
+          <div className="seo-other-coverages-heading">
+            <div>
+              <p className="seo-kicker">MÁS OPCIONES</p>
+              <h2>Otras coberturas</h2>
+            </div>
+            <Link href="/seguros-en-mendoza" className="seo-other-coverages-all">
+              Ver todos los seguros <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+          <ul className="seo-coverage-grid">
+            {otherProducts.map((p) => {
+              const image = coverageImages[p.slug];
+              return (
+                <li className="seo-coverage-card" key={p.slug}>
+                  <Link href={`/seguros/${p.slug}`} aria-label={`Conocer seguro de ${p.shortTitle}`}>
+                    <div className="seo-coverage-image">
+                      {image ? (
+                        <Image
+                          src={image.src}
+                          alt={image.alt}
+                          fill
+                          sizes="(max-width: 600px) 100vw, (max-width: 960px) 50vw, 33vw"
+                          loading="lazy"
+                        />
+                      ) : null}
+                    </div>
+                    <div className="seo-coverage-content">
+                      <span className="seo-coverage-category">{p.category}</span>
+                      <strong>{p.shortTitle}</strong>
+                      <span className="seo-coverage-description">{p.landingShortDescription}</span>
+                      <span className="seo-coverage-link">Conocer cobertura <span aria-hidden="true">↗</span></span>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </section>
