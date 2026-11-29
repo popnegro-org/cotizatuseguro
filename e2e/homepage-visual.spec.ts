@@ -16,7 +16,11 @@ test.describe("homepage visual QA", () => {
     );
     await expect(page.locator(".coverage-card-redesign")).toHaveCount(6);
     await expect(page.locator(".coverage-image img")).toHaveCount(6);
-    await expect(page.locator(".floating-cta")).toContainText("Ir al formulario");
+    const whatsapp = page.getByRole("link", { name: "Contactar por WhatsApp" });
+    await expect(whatsapp).toBeHidden();
+    await page.evaluate(() => window.scrollTo(0, 1));
+    await expect(whatsapp).toBeVisible();
+    await expect(whatsapp).toHaveAttribute("href", "https://wa.me/5492616706710");
     await page.evaluate(() => {
       for (const image of Array.from(document.images)) image.loading = "eager";
     });
@@ -44,8 +48,11 @@ test.describe("homepage visual QA", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.locator(".coverage-card-redesign")).toHaveCount(6);
     await expect(page.locator(".coverage-image img")).toHaveCount(6);
-    const floatingCta = page.locator(".floating-cta");
-    await expect(floatingCta).toBeHidden();
+    const whatsapp = page.getByRole("link", { name: "Contactar por WhatsApp" });
+    await expect(whatsapp).toBeHidden();
+    await page.evaluate(() => window.scrollTo(0, 1));
+    await expect(whatsapp).toBeVisible();
+    await expect(whatsapp).toHaveAttribute("href", "https://wa.me/5492616706710");
     await expect(page.getByRole("link", { name: /Solicitar cotización/ }).first()).toBeVisible();
     await expect(page.locator("#cotizar")).toBeVisible();
 
