@@ -97,9 +97,13 @@ export const QuoteForm = forwardRef<QuoteFormHandle, QuoteFormProps>(function Qu
 
   function updateRiskField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
+    setError("");
     setFieldErrors((current) => {
       const next = { ...current };
       delete next[String(key)];
+      if (form.product === "hogar" && (key === "homeSqm" || key === "rooms") && String(value).trim()) {
+        delete next.homeSqm;
+      }
       return next;
     });
   }
@@ -547,7 +551,7 @@ export const QuoteForm = forwardRef<QuoteFormHandle, QuoteFormProps>(function Qu
                   </div>
                 </>}
               </fieldset>
-              )}}
+              )}
 
               <div className="form-actions">
                 {formStep === 2 && <button type="button" className="button-secondary" onClick={() => { setFormStep(1); setError(""); window.setTimeout(() => document.getElementById("quote-form-title")?.focus(), 0); }}>Volver a tu seguro</button>}
