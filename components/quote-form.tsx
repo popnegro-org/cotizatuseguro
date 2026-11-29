@@ -480,7 +480,7 @@ export const QuoteForm = forwardRef<QuoteFormHandle, QuoteFormProps>(function Qu
                   </div>
                   <div className={"field" + (fieldErrors.rooms ? " has-error" : "")}>
                     <label htmlFor="hogar-rooms">Ambientes</label>
-                    <input id="hogar-rooms" name="rooms" type="number" inputMode="numeric" min="1" max="30" value={form.rooms} onChange={(e) => updateRiskField("rooms", e.target.value)} aria-invalid={!!fieldErrors.rooms} aria-describedby={fieldErrors.rooms ? "err-hogar-rooms" : "hogar-size-hint"} />
+                    <input id="hogar-rooms" name="rooms" type="number" inputMode="numeric" min="1" max="30" value={form.rooms} onChange={(e) => updateRiskField("rooms", e.target.value)} aria-invalid={!!fieldErrors.rooms || (!!fieldErrors.homeSqm && !form.homeSqm.trim() && !form.rooms.trim())} aria-describedby={fieldErrors.rooms ? "err-hogar-rooms" : fieldErrors.homeSqm ? "err-hogar-homeSqm" : "hogar-size-hint"} />
                     {fieldErrors.rooms && <span className="field-error" id="err-hogar-rooms">{fieldErrors.rooms}</span>}
                   </div>
                   <div className={"field field-full" + (fieldErrors.occupancy ? " has-error" : "")}>
