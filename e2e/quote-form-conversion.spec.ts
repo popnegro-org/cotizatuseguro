@@ -31,6 +31,8 @@ test.describe("quote form conversion UX", () => {
     await form.locator("#hogar-occupancy").selectOption("propia");
     await form.getByRole("button", { name: /Continuar con mis datos/ }).click();
     await expect(page.locator("#err-hogar-homeSqm")).toContainText("Completá al menos uno de los dos datos.");
+    await expect(page.locator("#hogar-homeSqm")).toHaveAttribute("aria-invalid", "true");
+    await expect(page.locator("#hogar-rooms")).toHaveAttribute("aria-invalid", "true");
 
     await page.locator("#hogar-rooms").fill("0");
     await page.locator("#hogar-occupancy").focus();
