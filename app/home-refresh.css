@@ -212,6 +212,10 @@
   }
 }
 @media (max-width: 560px) {
+  /* Mobile already has a header/form CTA; keep the floating control from covering form fields. */
+  .floating-cta {
+    display: none;
+  }
   .coverage-grid-redesign {
     grid-template-columns: 1fr;
     gap: 14px;
