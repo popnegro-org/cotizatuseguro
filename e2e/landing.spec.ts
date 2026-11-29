@@ -216,14 +216,7 @@ test("la navegación compartida no desborda en móvil", async ({ page }) => {
   for (const width of [320, 390, 560, 768, 900, 901, 1024]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
-    const dimensions = await page.evaluate(() => {
-      const offenders = Array.from(document.querySelectorAll("body *")).map((element) => {
-        const rect = element.getBoundingClientRect();
-        return { tag: element.tagName, id: (element as HTMLElement).id, className: typeof (element as HTMLElement).className === "string" ? (element as HTMLElement).className : "", left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), text: (element.textContent || "").trim().slice(0, 60) };
-      }).filter((item) => item.right > window.innerWidth + 1 || item.left < -1).slice(0, 20);
-      return { viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth, header: document.querySelector("header.site-header")?.scrollWidth ?? 0, offenders };
-    });
-    console.log("NAV_OVERFLOW_DIAGNOSTIC", JSON.stringify(dimensions));
+    const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth, header: document.querySelector("header.site-header")?.scrollWidth ?? 0 }));
     expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);
     expect(dimensions.header).toBeLessThanOrEqual(dimensions.viewport);
   }
