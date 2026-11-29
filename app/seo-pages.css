@@ -153,3 +153,153 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+
+/* Related coverage cards on insurance detail pages. */
+.seo-shell .seo-other-coverages {
+  background: #f6f8f6;
+}
+.seo-other-coverages-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+.seo-other-coverages-heading .seo-kicker {
+  margin: 0 0 7px;
+}
+.seo-other-coverages-heading h2 {
+  margin: 0;
+}
+.seo-other-coverages-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--green-dark);
+  font-size: .9rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.seo-other-coverages-all:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.seo-coverage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.seo-coverage-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e1e9e2;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 14px rgb(16 43 39 / 4%);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.seo-coverage-card:hover {
+  transform: translateY(-3px);
+  border-color: #b8cdbd;
+  box-shadow: 0 12px 26px rgb(16 43 39 / 9%);
+}
+.seo-coverage-card a {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+}
+.seo-coverage-card a:focus-visible,
+.seo-other-coverages-all:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+.seo-coverage-image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #e8eee9;
+}
+.seo-coverage-image img {
+  object-fit: cover;
+  transition: transform .35s ease;
+}
+.seo-coverage-card:hover .seo-coverage-image img {
+  transform: scale(1.035);
+}
+.seo-coverage-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 17px 18px 18px;
+}
+.seo-coverage-category {
+  margin-bottom: 7px;
+  color: #64766b;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+}
+.seo-coverage-content > strong {
+  margin-bottom: 6px;
+  font-size: 1.08rem;
+  letter-spacing: -.02em;
+}
+.seo-coverage-description {
+  color: var(--muted);
+  font-size: .86rem;
+  line-height: 1.5;
+}
+.seo-coverage-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: auto;
+  padding-top: 16px;
+  color: var(--green-dark);
+  font-size: .84rem;
+  font-weight: 750;
+}
+@media (max-width: 900px) {
+  .seo-coverage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .seo-other-coverages-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .seo-coverage-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .seo-coverage-card {
+    border-radius: 14px;
+  }
+  .seo-coverage-image {
+    aspect-ratio: 16 / 8.5;
+  }
+  .seo-coverage-content {
+    padding: 15px 16px 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seo-coverage-card,
+  .seo-coverage-image img {
+    transition: none;
+  }
+  .seo-coverage-card:hover {
+    transform: none;
+  }
+}
