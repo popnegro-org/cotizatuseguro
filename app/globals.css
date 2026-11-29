@@ -233,6 +233,9 @@ h2{color:#102a43}
 .step-pill-sep{color:#bacbd8;font-weight:700}
 .field.has-error input,.field.has-error select{border-color:#d66;box-shadow:0 0 0 3px #d6611233}
 .field-error{margin:0;font-size:.78rem;color:#b42318;font-weight:700}
+.field.has-error input:focus,.field.has-error select:focus{border-color:#b42318;box-shadow:0 0 0 3px rgb(180 35 24 / 12%)}
+.field-hint{grid-column:1/-1;margin:0;color:#526477;font-size:.82rem;line-height:1.45}
+.quote-card-embedded .field-hint{margin-top:0}
 .button-secondary{background:#fff;color:var(--navy);border:1px solid var(--line);box-shadow:none}
 .button-secondary:hover{background:#f5f9fd;border-color:#8db9de;color:#0d4777;box-shadow:none;transform:none}
 
@@ -482,6 +485,9 @@ h2{color:#102a43}
     padding: 18px;
     border-radius: 20px;
   }
+  .quote-card-embedded .field input,
+  .quote-card-embedded .field select { min-height: 50px; font-size: 16px; }
+  .quote-card-embedded .field-hint { font-size: .8rem; }
   .consent-banner {
     left: 12px;
     right: 12px;
