@@ -16,10 +16,10 @@ async function completeAutoRisk(page: Page) {
 
 test("landing presenta el flujo de dos pasos en orden riesgo y contacto", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "La cobertura adecuada empieza con una buena conversación." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cotizá tu seguro con asesoramiento personalizado." })).toBeVisible();
   await expect(page.getByText("ASESORAMIENTO EN SEGUROS · MENDOZA")).toBeVisible();
-  await expect(page.getByText("Pedí tu cotización", { exact: true })).toBeVisible();
-  await expect(page.getByText("Completá los datos iniciales. Te acompaño en el proceso.")).toBeVisible();
+  await expect(page.getByText("Solicitá tu cotización", { exact: true })).toBeVisible();
+  await expect(page.getByText("Datos iniciales para comenzar.")).toBeVisible();
   await expect(page.locator("#cotizar")).toBeVisible();
   await expect(page.locator("#seguros .coverage-card")).toHaveCount(6);
   await expect(page.locator("#aseguradoras .company-chip")).toHaveCount(8);
@@ -216,7 +216,14 @@ test("la navegación compartida no desborda en móvil", async ({ page }) => {
   for (const width of [320, 390, 560, 768, 900, 901, 1024]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
-    const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth, header: document.querySelector("header.site-header")?.scrollWidth ?? 0 }));
+    const dimensions = await page.evaluate(() => {
+      const offenders = Array.from(document.querySelectorAll("body *")).map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { tag: element.tagName, id: (element as HTMLElement).id, className: typeof (element as HTMLElement).className === "string" ? (element as HTMLElement).className : "", left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), text: (element.textContent || "").trim().slice(0, 60) };
+      }).filter((item) => item.right > window.innerWidth + 1 || item.left < -1).slice(0, 20);
+      return { viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth, header: document.querySelector("header.site-header")?.scrollWidth ?? 0, offenders };
+    });
+    console.log("NAV_OVERFLOW_DIAGNOSTIC", JSON.stringify(dimensions));
     expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);
     expect(dimensions.header).toBeLessThanOrEqual(dimensions.viewport);
   }
@@ -264,8 +271,9 @@ test("FAQ en una columna centrada y solo un collapse abierto", async ({ page }) 
   await page.goto("/");
   const list = page.locator(".faq-list");
   const items = list.locator(":scope > details");
-  await expect(items).toHaveCount(8);
+  await expect(items).toHaveCount(5);
   expect(await list.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(1);
+  await items.nth(0).locator("summary").click();
   await expect(items.nth(0)).toHaveAttribute("open", "");
   await items.nth(1).locator("summary").click();
   await expect(items.nth(1)).toHaveAttribute("open", "");
