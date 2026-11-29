@@ -1,0 +1,34 @@
+import { mkdir } from "node:fs/promises";
+import { test, expect } from "@playwright/test";
+
+test.describe("homepage visual QA", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("analytics-consent", "rejected");
+    });
+  });
+
+  test("desktop layout renders six image-led insurance categories", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Cotizá tu seguro con asesoramiento personalizado."
+    );
+    await expect(page.locator(".coverage-card-redesign")).toHaveCount(6);
+    await expect(page.locator(".coverage-image img")).toHaveCount(6);
+    await expect(page.locator(".floating-cta")).toContainText("Ir al formulario");
+    await mkdir("artifacts", { recursive: true });
+    await page.screenshot({ path: "artifacts/homepage-desktop.png", fullPage: true });
+  });
+
+  test("mobile layout keeps the six categories and navigable quote CTA", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator(".coverage-card-redesign")).toHaveCount(6);
+    await expect(page.locator(".coverage-image img")).toHaveCount(6);
+    await expect(page.locator(".floating-cta")).toContainText("Ir al formulario");
+    await mkdir("artifacts", { recursive: true });
+    await page.screenshot({ path: "artifacts/homepage-mobile.png", fullPage: true });
+  });
+});
