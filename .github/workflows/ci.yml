@@ -39,6 +39,15 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run browser acceptance tests
         run: npm run test:e2e
+      - name: Upload homepage visual QA screenshots
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: homepage-visual-qa
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
