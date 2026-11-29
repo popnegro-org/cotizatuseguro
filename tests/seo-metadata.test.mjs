@@ -75,7 +75,9 @@ test("homepage content clarifies the quote is not a policy or guaranteed coverag
   assert.match(page, /¿Qué información necesito\?/);
   assert.match(page, /¿La solicitud garantiza una cobertura\?/);
   assert.equal((siteContent.match(/formId: "/g) || []).length, 6, "all six product categories remain available");
-  assert.ok(page.includes("coverage-image-"), "coverage cards include imagery");
+  assert.match(page, /const productImages: Record<FormProductId/);
+  assert.match(page, /src={product.image.src}/);
+  assert.match(page, /loading="lazy"/);
   assert.match(page, /className="assurance-editorial-image"/);
   assert.match(page, /Ir al formulario/);
   assert.doesNotMatch(page, /WhatsApp · Cotizar/);
