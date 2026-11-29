@@ -1112,11 +1112,11 @@ textarea {
 }
 @media (max-width: 700px) {
   .assurance-editorial {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 22px;
   }
   .assurance-editorial-image {
-    min-height: 230px;
+    min-height: 0;
     aspect-ratio: 16 / 9;
   }
   .assurance-grid {
