@@ -233,3 +233,18 @@
     margin-top: 24px;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .coverage-card-redesign,
+  .coverage-card-redesign *,
+  .assurance-card,
+  .assurance-editorial-image img {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition-duration: 0s !important;
+  }
+  .coverage-card-redesign:hover,
+  .coverage-card-redesign:focus-within {
+    transform: none !important;
+  }
+}
