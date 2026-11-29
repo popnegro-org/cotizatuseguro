@@ -944,11 +944,14 @@ textarea {
   margin-bottom: 36px;
 }
 .assurance-editorial-image {
+  position: relative;
   min-height: 360px;
+  overflow: hidden;
   border-radius: 22px;
-  background-image: url("https://images.unsplash.com/photo-1565363887715-8884629e09ee?auto=format&fit=crop&w=1400&q=82");
-  background-size: cover;
-  background-position: center;
+  background-color: #e8eee9;
+}
+.assurance-editorial-image img {
+  object-fit: cover;
 }
 .assurance-editorial-copy {
   align-self: center;
@@ -1047,31 +1050,16 @@ textarea {
   box-shadow: 0 12px 28px rgb(16 43 39 / 9%);
 }
 .coverage-image {
+  position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
   margin-bottom: 15px;
+  overflow: hidden;
   border-radius: 12px;
   background-color: #e8eee9;
-  background-position: center;
-  background-size: cover;
 }
-.coverage-image-auto {
-  background-image: url("https://images.unsplash.com/photo-1629897874832-a2e2f0d3715d?auto=format&fit=crop&w=900&q=80");
-}
-.coverage-image-moto {
-  background-image: url("https://images.unsplash.com/photo-1565180925472-a983b99bd6f5?auto=format&fit=crop&w=900&q=80");
-}
-.coverage-image-hogar {
-  background-image: url("https://images.unsplash.com/photo-1758565811176-ccd94357a844?auto=format&fit=crop&w=900&q=80");
-}
-.coverage-image-consorcio {
-  background-image: url("https://images.unsplash.com/photo-1551361415-69c87624334f?auto=format&fit=crop&w=900&q=80");
-}
-.coverage-image-bicicleta {
-  background-image: url("https://images.unsplash.com/photo-1580194685241-2d7718de3b95?auto=format&fit=crop&w=900&q=80");
-}
-.coverage-image-caucion_alquiler {
-  background-image: url("https://images.unsplash.com/photo-1722487631997-cf1e0f92c2c4?auto=format&fit=crop&w=900&q=80");
+.coverage-image img {
+  object-fit: cover;
 }
 .coverage-card-redesign .coverage-card-top {
   margin: 0 4px 7px;
