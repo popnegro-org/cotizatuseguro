@@ -63,7 +63,7 @@ test("homepage includes factual structured data for the site, page, and named pr
 test("homepage content clarifies the quote is not a policy or guaranteed coverage", async () => {
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   const siteContent = await readFile(new URL("../content/site.ts", import.meta.url), "utf8");
-  assert.match(page, /<h1>Cotizá tu seguro con <span>asesoramiento personalizado\\.<\\/span><\\/h1>/);
+  assert.match(page, /<h1>Cotizá tu seguro con <span>asesoramiento personalizado\.<\/span><\/h1>/);
   assert.match(page, /La solicitud no implica contratación ni garantiza la aceptación del riesgo/);
   assert.match(page, /ASESORAMIENTO EN SEGUROS · MENDOZA/);
   assert.match(page, /Solicitá tu cotización/);
