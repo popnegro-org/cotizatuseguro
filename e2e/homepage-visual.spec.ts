@@ -17,6 +17,11 @@ test.describe("homepage visual QA", () => {
     await expect(page.locator(".coverage-card-redesign")).toHaveCount(6);
     await expect(page.locator(".coverage-image img")).toHaveCount(6);
     await expect(page.locator(".floating-cta")).toContainText("Ir al formulario");
+    await page.locator(".coverage-image").last().scrollIntoViewIfNeeded();
+    await page.evaluate(async () => {
+      await Promise.all(Array.from(document.images).map((image) => image.decode().catch(() => undefined)));
+      window.scrollTo(0, 0);
+    });
     await mkdir("artifacts", { recursive: true });
     await page.screenshot({ path: "artifacts/homepage-desktop.png", fullPage: true });
   });
@@ -28,6 +33,11 @@ test.describe("homepage visual QA", () => {
     await expect(page.locator(".coverage-card-redesign")).toHaveCount(6);
     await expect(page.locator(".coverage-image img")).toHaveCount(6);
     await expect(page.locator(".floating-cta")).toContainText("Ir al formulario");
+    await page.locator(".coverage-image").last().scrollIntoViewIfNeeded();
+    await page.evaluate(async () => {
+      await Promise.all(Array.from(document.images).map((image) => image.decode().catch(() => undefined)));
+      window.scrollTo(0, 0);
+    });
     await mkdir("artifacts", { recursive: true });
     await page.screenshot({ path: "artifacts/homepage-mobile.png", fullPage: true });
   });
