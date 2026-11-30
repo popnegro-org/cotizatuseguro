@@ -180,8 +180,8 @@ export async function POST(request: NextRequest) {
     firstname,
     phone,
     lifecyclestage: "lead",
-    // Keep HubSpot's stored enum aligned with the canonical CRM schema.
-    insurance_product: data.product === "caucion_alquiler" ? "caucion" : data.product,
+    // Preserve the existing HubSpot portal enum values until its schema is migrated.
+    insurance_product: data.product === "bicicleta" ? "bicicletas" : data.product,
     insurance_request_id: requestId,
     insurance_request_details: formatInsuranceRequestDetails(data),
     lead_source: data.attribution.utm_source?.trim() || "direct",
