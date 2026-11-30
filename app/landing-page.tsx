@@ -87,7 +87,8 @@ function track(
   params: Record<string, string> = {},
   navigationUrl?: string
 ) {
-  if (typeof window === "undefined" || readAnalyticsConsent() !== "accepted") {
+  if (typeof window === "undefined") return;
+  if (readAnalyticsConsent() !== "accepted") {
     if (navigationUrl) window.location.assign(navigationUrl);
     return;
   }
