@@ -38,14 +38,20 @@ test("landing presenta el flujo de dos pasos en orden riesgo y contacto", async 
   await expect(page.getByText("Completá los datos del bien. En el siguiente paso completás tus datos de contacto, provincia y localidad.", { exact: true })).toHaveCount(0);
 });
 
-test("el formulario simplifica Auto, conserva Uso para Moto y mantiene la navegación legal en el footer", async ({ page }) => {
+test("el formulario simplifica Auto, conserva Uso para Moto y mantiene navegación legal y crédito SmartWeb en el footer", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Tipo de seguro *").selectOption("auto");
   await expect(page.getByLabel("Uso (opcional)")).toHaveCount(0);
   await page.getByLabel("Tipo de seguro *").selectOption("moto");
   await expect(page.getByLabel("Uso (opcional)")).toBeVisible();
-  await expect(page.locator(".footer-bottom-links").getByRole("link", { name: "Política de privacidad" })).toBeVisible();
-  await expect(page.locator(".footer-bottom-links").getByRole("button", { name: "Preferencias de cookies" })).toBeVisible();
+
+  const footerLinks = page.locator(".footer-bottom-links");
+  await expect(footerLinks.getByRole("link", { name: "Política de privacidad" })).toBeVisible();
+  const smartWebLink = footerLinks.getByRole("link", { name: "Powered by SmartWeb" });
+  await expect(smartWebLink).toHaveAttribute("href", "https://wa.me/5492616706710");
+  await expect(smartWebLink).toHaveAttribute("target", "_blank");
+  await expect(smartWebLink).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(footerLinks.getByRole("button", { name: "Preferencias de cookies" })).toHaveCount(0);
 });
 
 test("rechazar consentimiento mantiene bloqueadas las etiquetas de medición", async ({ page }) => {
