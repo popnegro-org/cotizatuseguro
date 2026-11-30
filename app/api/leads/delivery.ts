@@ -40,13 +40,20 @@ async function findExistingContact(lead: StoredLead, token: string): Promise<
       return { status: "unavailable", errorCode: `hubspot_reconciliation_http_${response.status}` };
     }
 
-    const result = await response.json() as { results?: Array<{ id?: string }> };
-    const matches = result.results ?? [];
+    const payload: unknown = await response.json();
+    if (!payload || typeof payload !== "object" || !Array.isArray((payload as { results?: unknown }).results)) {
+      return { status: "unavailable", errorCode: "hubspot_reconciliation_invalid_response" };
+    }
+    const matches = (payload as { results: unknown[] }).results;
     if (matches.length > 1) {
       return { status: "unavailable", errorCode: "hubspot_reconciliation_multiple_matches" };
     }
     const existing = matches[0];
-    return existing ? { status: "found", contactId: existing.id } : { status: "not_found" };
+    if (existing === undefined) return { status: "not_found" };
+    if (!existing || typeof existing !== "object" || typeof (existing as { id?: unknown }).id !== "string" || !(existing as { id: string }).id.trim()) {
+      return { status: "unavailable", errorCode: "hubspot_reconciliation_invalid_contact" };
+    }
+    return { status: "found", contactId: (existing as { id: string }).id };
   } catch (error) {
     return {
       status: "unavailable",
@@ -83,6 +90,11 @@ export async function deliverLead(lead: StoredLead): Promise<DeliveryResult> {
 
     if (response.ok) {
       const result = await response.json() as { id?: string };
+      if (typeof result.id !== "string" || !result.id.trim()) {
+        // The contact may already exist. Keep the delivery pending so the next
+        // attempt reconciles by insurance_request_id before trying another create.
+        return { status: "pending", errorCode: "hubspot_create_response_missing_id", retryable: true };
+      }
       return { status: "sent", contactId: result.id };
     }
 
