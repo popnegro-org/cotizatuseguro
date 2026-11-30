@@ -99,6 +99,59 @@ function validateProperty(existing: HubSpotProperty, definition: PropertyDefinit
   return issues;
 }
 
+async function runProductEnumMigration(token: string, fetchImpl: typeof fetch, log: (message: string) => void): Promise<number> {
+  const definition = properties.find((property) => property.name === "insurance_product");
+  if (!definition?.options) throw new Error("No se encontró la definición canónica de insurance_product.");
+
+  const read = async () => {
+    const response = await hubspotRequest("/insurance_product", "GET", token, fetchImpl);
+    if (response.status === 404) throw new Error("No existe insurance_product en el portal HubSpot; no se creó ni modificó ninguna propiedad.");
+    if (!response.ok) throw new Error(`No se pudo consultar insurance_product (HTTP ${response.status}).`);
+    return await response.json() as HubSpotProperty;
+  };
+
+  const existing = await read();
+  const structuralIssues = validateProperty(existing, { ...definition, options: undefined });
+  if (structuralIssues.length) {
+    log(`INCOMPATIBLE: insurance_product: ${structuralIssues.join("; ")}. No se realizó ningún cambio.`);
+    return 1;
+  }
+  if (!Array.isArray(existing.options)) throw new Error("HubSpot no devolvió las opciones actuales; se cancela la migración sin cambios.");
+
+  const currentOptions = existing.options;
+  const existingValues = new Set(currentOptions.map((option) => option.value));
+  const missingOptions = definition.options.filter((option) => !existingValues.has(option.value));
+  if (!missingOptions.length) {
+    log("insurance_product: las opciones canónicas ya existen; no se realizó PATCH.");
+    return 0;
+  }
+
+  const mergedOptions = [
+    ...currentOptions,
+    ...missingOptions.map((option) => ({
+      label: option.value === "bicicleta" ? "Bicicleta" : option.value === "caucion" ? "Caución" : option.label,
+      value: option.value,
+      displayOrder: currentOptions.length + (definition.options ?? []).indexOf(option),
+      hidden: false
+    }))
+  ];
+
+  const updateResponse = await hubspotRequest("/insurance_product", "PATCH", token, fetchImpl, { options: mergedOptions });
+  if (!updateResponse.ok) {
+    throw new Error(`No se pudo ampliar insurance_product (HTTP ${updateResponse.status}). No se reintentó con un esquema distinto.`);
+  }
+  log(`insurance_product: agregadas ${missingOptions.map((option) => option.value).join(", ")}; las ${currentOptions.length} opciones existentes se conservaron.`);
+
+  const verified = await read();
+  const issues = validateProperty(verified, definition);
+  if (issues.length) {
+    log(`VERIFICACIÓN FALLIDA: insurance_product: ${issues.join("; ")}.`);
+    return 1;
+  }
+  log("insurance_product: migración aditiva verificada correctamente.");
+  return 0;
+}
+
 export async function runProvisioning(options: RunOptions = {}): Promise<number> {
   const token = options.token ?? process.env.HUBSPOT_ACCESS_TOKEN;
   const fetchImpl = options.fetchImpl ?? fetch;
@@ -111,6 +164,8 @@ export async function runProvisioning(options: RunOptions = {}): Promise<number>
     log("Falta HUBSPOT_ACCESS_TOKEN. No se realizó ninguna llamada a HubSpot.");
     return 1;
   }
+
+  if (migrateProductEnum) return runProductEnumMigration(token, fetchImpl, log);
 
   let failures = 0;
   let verified = 0;
@@ -163,48 +218,6 @@ export async function runProvisioning(options: RunOptions = {}): Promise<number>
 
     let existing = await response.json() as HubSpotProperty;
     let issues = validateProperty(existing, definition);
-
-    if (definition.name === "insurance_product" && migrateProductEnum) {
-      const structuralIssues = issues.filter((issue) => !issue.startsWith("opciones faltantes:"));
-      if (structuralIssues.length) {
-        log(`INCOMPATIBLE: insurance_product: ${structuralIssues.join("; ")}. No se modificó la propiedad existente.`);
-        failures += 1;
-        continue;
-      }
-
-      const currentOptions = existing.options ?? [];
-      const existingValues = new Set(currentOptions.map((option) => option.value));
-      const missingOptions = (definition.options ?? []).filter((option) => !existingValues.has(option.value));
-      if (missingOptions.length) {
-        const mergedOptions = [
-          ...currentOptions,
-          ...missingOptions.map((option) => ({
-            label: option.value === "bicicleta" ? "Bicicleta" : option.value === "caucion" ? "Caución" : option.label,
-            value: option.value,
-            displayOrder: currentOptions.length + (definition.options ?? []).indexOf(option),
-            hidden: false
-          }))
-        ];
-        const updateResponse = await hubspotRequest(
-          `/${encodeURIComponent(definition.name)}`,
-          "PATCH",
-          token,
-          fetchImpl,
-          { options: mergedOptions }
-        );
-        if (!updateResponse.ok) {
-          throw new Error(`No se pudo ampliar insurance_product (HTTP ${updateResponse.status}). No se reintentó con un esquema distinto.`);
-        }
-        log(`insurance_product: agregadas ${missingOptions.map((option) => option.value).join(", ")}; las ${currentOptions.length} opciones existentes se conservaron.`);
-
-        const verifyResponse = await hubspotRequest(`/${encodeURIComponent(definition.name)}`, "GET", token, fetchImpl);
-        if (!verifyResponse.ok) throw new Error(`No se pudo verificar insurance_product después de actualizar (HTTP ${verifyResponse.status}).`);
-        existing = await verifyResponse.json() as HubSpotProperty;
-        issues = validateProperty(existing, definition);
-      } else {
-        log("insurance_product: las opciones canónicas ya existen; no se realizó PATCH.");
-      }
-    }
 
     if (issues.length) {
       log(`INCOMPATIBLE: ${definition.name}: ${issues.join("; ")}. No se modificó la propiedad existente.`);
