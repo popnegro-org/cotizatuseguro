@@ -146,9 +146,17 @@ async function runProductEnumMigration(token: string, fetchImpl: typeof fetch, l
   log(`insurance_product: agregadas ${missingOptions.map((option) => option.value).join(", ")}; las ${currentOptions.length} opciones existentes se conservaron.`);
 
   const verified = await read();
-  const issues = validateProperty(verified, definition);
-  if (issues.length) {
-    log(`VERIFICACIÓN FALLIDA: insurance_product: ${issues.join("; ")}.`);
+  const verifiedValues = new Set((verified.options ?? []).map((option) => option.value));
+  const missingAfterUpdate = definition.options
+    .map((option) => option.value)
+    .filter((value) => !verifiedValues.has(value));
+  const verificationIssues: string[] = [];
+  if (verified.type !== definition.type) verificationIssues.push("tipo de propiedad inesperado");
+  if (verified.fieldType !== definition.fieldType) verificationIssues.push("tipo de campo inesperado");
+  if (verified.archived === true) verificationIssues.push("la propiedad quedó archivada");
+  if (missingAfterUpdate.length) verificationIssues.push(`opciones no verificadas: ${missingAfterUpdate.join(", ")}`);
+  if (verificationIssues.length) {
+    log(`VERIFICACIÓN FALLIDA: insurance_product: ${verificationIssues.join("; ")}.`);
     return 1;
   }
   log("insurance_product: migración aditiva verificada correctamente.");
