@@ -171,9 +171,9 @@ test("migration adds canonical enum options and preserves every existing option"
     if (name === "insurance_product") {
       if (method === "PATCH") {
         currentOptions = body?.options as typeof currentOptions;
-        return response(200, { ...existingProperty(name), options: currentOptions });
+        return response(200, { ...existingProperty(name), groupName: "contactinformation", options: currentOptions });
       }
-      return response(200, { ...existingProperty(name), options: currentOptions });
+      return response(200, { ...existingProperty(name), groupName: "contactinformation", options: currentOptions });
     }
     return response(200, existingProperty(name));
   };
@@ -189,6 +189,7 @@ test("migration adds canonical enum options and preserves every existing option"
   const patches = calls.filter((call) => call.method === "PATCH");
   assert.equal(patches.length, 1);
   assert.deepEqual(patches[0].body?.options, currentOptions);
+  assert.equal(Object.hasOwn(patches[0].body ?? {}, "groupName"), false, "migration must not move the existing property to another group");
   assert.deepEqual(currentOptions.slice(0, legacyOptions.length), legacyOptions);
   assert.deepEqual(
     currentOptions.map((option) => option.value),
