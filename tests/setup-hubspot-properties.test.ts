@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runProvisioning } from "../scripts/setup-hubspot-properties.ts";
+import { HUBSPOT_API_VERSION, HUBSPOT_CONTACT_PROPERTIES_ENDPOINT } from "../lib/hubspot-api.ts";
 
 const names = [
   "insurance_product", "insurance_request_id", "insurance_request_details", "lead_source",
@@ -22,7 +23,12 @@ function existingProperty(name: string) {
   };
 }
 
-test("A: portal vacío crea el grupo y las 11 propiedades", async () => {
+test("uses the pinned date-based CRM properties endpoint", () => {
+  assert.equal(HUBSPOT_API_VERSION, "2026-09");
+  assert.equal(HUBSPOT_CONTACT_PROPERTIES_ENDPOINT, "https://api.hubapi.com/crm/properties/2026-09/contacts");
+});
+
+test("A: portal vacío crea el grupo y las 11 propiedades using only 2026-09 paths", async () => {
   const calls: Array<{ url: string; method: string; body?: string }> = [];
   const fetchMock: typeof fetch = async (input, init) => {
     const url = String(input);
@@ -34,6 +40,8 @@ test("A: portal vacío crea el grupo y las 11 propiedades", async () => {
   const output: string[] = [];
   const exitCode = await runProvisioning({ token: "test-token", fetchImpl: fetchMock, log: (line) => output.push(line) });
   assert.equal(exitCode, 0);
+  assert.equal(calls.every((call) => call.url.startsWith(HUBSPOT_CONTACT_PROPERTIES_ENDPOINT)), true);
+  assert.equal(calls.some((call) => call.url.endsWith("/groups/cotizatuseguro_leads")), true);
   assert.equal(calls.filter((call) => call.method === "POST" && call.url.endsWith("/groups")).length, 1);
   assert.equal(calls.filter((call) => call.method === "POST" && !call.url.endsWith("/groups")).length, 11);
   assert.equal(output.some((line) => line.includes("11/11")), true);
