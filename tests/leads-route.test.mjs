@@ -298,7 +298,7 @@ test("accepts only the six PMV products and omits blank attribution", async (t) 
   assert.equal(fetchMock.mock.callCount(), validProducts.length * 2, "each lead must reconcile before contact creation");
   assert.deepEqual(
     capturedPayloads.map(({ properties }) => properties.insurance_product),
-    validProducts.map((product) => product === "caucion_alquiler" ? "caucion" : product)
+    validProducts.map((product) => product === "bicicleta" ? "bicicletas" : product)
   );
   const mapped = capturedPayloads[0].properties;
   for (const key of ["insurance_product", "insurance_request_id", "insurance_request_details", "lead_source", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid"]) {
