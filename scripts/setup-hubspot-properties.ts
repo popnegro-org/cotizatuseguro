@@ -128,10 +128,10 @@ async function runProductEnumMigration(token: string, fetchImpl: typeof fetch, l
 
   const mergedOptions = [
     ...currentOptions,
-    ...missingOptions.map((option) => ({
+    ...missingOptions.map((option, index) => ({
       label: option.value === "bicicleta" ? "Bicicleta" : option.value === "caucion" ? "Caución" : option.label,
       value: option.value,
-      displayOrder: currentOptions.length + (definition.options ?? []).indexOf(option),
+      displayOrder: currentOptions.length + index,
       hidden: false
     }))
   ];
@@ -216,8 +216,8 @@ export async function runProvisioning(options: RunOptions = {}): Promise<number>
     }
     if (!response.ok) throw new Error(`No se pudo consultar ${definition.name} (HTTP ${response.status}).`);
 
-    let existing = await response.json() as HubSpotProperty;
-    let issues = validateProperty(existing, definition);
+    const existing = await response.json() as HubSpotProperty;
+    const issues = validateProperty(existing, definition);
 
     if (issues.length) {
       log(`INCOMPATIBLE: ${definition.name}: ${issues.join("; ")}. No se modificó la propiedad existente.`);
