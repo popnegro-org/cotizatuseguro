@@ -1,8 +1,6 @@
 import { claimLead, getLead, releaseLeadClaim, retryDelayMs, updateLead, type StoredLead } from "./lead-store.ts";
 import { sendMetaLeadEventSafe } from "./meta-capi.ts";
-
-const HUBSPOT_ENDPOINT = "https://api.hubapi.com/crm/v3/objects/contacts";
-const HUBSPOT_SEARCH_ENDPOINT = "https://api.hubapi.com/crm/v3/objects/contacts/search";
+import { HUBSPOT_CONTACTS_ENDPOINT, HUBSPOT_CONTACTS_SEARCH_ENDPOINT } from "../../../lib/hubspot-api.ts";
 
 export type DeliveryResult =
   | { status: "sent"; contactId?: string }
@@ -18,7 +16,7 @@ async function findExistingContact(lead: StoredLead, token: string): Promise<
   if (!requestId) return { status: "unavailable", errorCode: "hubspot_reconciliation_missing_request_id" };
 
   try {
-    const response = await fetch(HUBSPOT_SEARCH_ENDPOINT, {
+    const response = await fetch(HUBSPOT_CONTACTS_SEARCH_ENDPOINT, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -75,7 +73,7 @@ export async function deliverLead(lead: StoredLead): Promise<DeliveryResult> {
   }
 
   try {
-    const response = await fetch(HUBSPOT_ENDPOINT, {
+    const response = await fetch(HUBSPOT_CONTACTS_ENDPOINT, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ properties: lead.properties }),
