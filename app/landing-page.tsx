@@ -74,11 +74,37 @@ const initialForm: FormState = {
   bikeMaterial: "", insuredAmount: "", monthlyRent: "", contractDuration: "", privacyAccepted: false
 };
 
-function track(event: string, params: Record<string, string> = {}) {
-  if (typeof window === "undefined" || window.localStorage.getItem("analytics-consent") !== "accepted") return;
+function readAnalyticsConsent(): string | null {
+  try {
+    return window.localStorage.getItem("analytics-consent");
+  } catch {
+    return null;
+  }
+}
+
+function track(
+  event: string,
+  params: Record<string, string> = {},
+  navigationUrl?: string
+) {
+  if (typeof window === "undefined" || readAnalyticsConsent() !== "accepted") {
+    if (navigationUrl) window.location.assign(navigationUrl);
+    return;
+  }
   const w = window as Window & { dataLayer?: Record<string, unknown>[]; fbq?: (...args: unknown[]) => void };
   w.dataLayer = w.dataLayer || [];
-  w.dataLayer.push({ event, ...params });
+  if (navigationUrl) {
+    let navigated = false;
+    const navigate = () => {
+      if (navigated) return;
+      navigated = true;
+      window.location.assign(navigationUrl);
+    };
+    w.dataLayer.push({ event, ...params, eventCallback: navigate, eventTimeout: 800 });
+    window.setTimeout(navigate, 900);
+  } else {
+    w.dataLayer.push({ event, ...params });
+  }
   const mapped: Record<string, string> = { insurance_product_select: "ViewContent", generate_lead: "Lead", whatsapp_click: "Contact" };
   if (mapped[event] && w.fbq) w.fbq("track", mapped[event], event === "insurance_product_select" ? { content_name: params.insurance_product || "seguro" } : {});
 }
@@ -99,8 +125,13 @@ export default function LandingPage({ initialProduct, searchParams }: LandingPag
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("analytics-consent");
-    if (saved === "accepted" || saved === "rejected") setConsent(saved);
+    try {
+      const saved = window.localStorage.getItem("analytics-consent");
+      if (saved === "accepted" || saved === "rejected") setConsent(saved);
+    } catch {
+      // Storage can be disabled by privacy settings; keep measurement disabled.
+      setConsent("rejected");
+    }
   }, []);
 
   useEffect(() => {
@@ -159,9 +190,14 @@ export default function LandingPage({ initialProduct, searchParams }: LandingPag
   }
 
   function acceptConsent(value: "accepted" | "rejected") {
-    window.localStorage.setItem("analytics-consent", value);
-    setConsent(value);
-    track("consent_choice", { consent_choice: value });
+    try {
+      window.localStorage.setItem("analytics-consent", value);
+      setConsent(value);
+      track("consent_choice", { consent_choice: value });
+    } catch {
+      // Do not enable analytics when the choice cannot be persisted.
+      setConsent("rejected");
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -174,6 +210,7 @@ export default function LandingPage({ initialProduct, searchParams }: LandingPag
       const response = await fetch("/api/leads", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          website: String(new FormData(event.currentTarget).get("website") || ""),
           name: form.name, email: form.email, phone: form.phone, province: form.province,
           city: form.product === "hogar" || form.product === "consorcio" ? form.location : "",
           product: form.product,
@@ -488,6 +525,20 @@ export default function LandingPage({ initialProduct, searchParams }: LandingPag
               {success && <div className="form-success" role="status">{success}</div>}
 
               <form onSubmit={submit}>
+                <div
+                  className="honeypot-field"
+                  aria-hidden="true"
+                  style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}
+                >
+                  <label htmlFor="website">Dejá este campo vacío</label>
+                  <input
+                    id="website"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+                </div>
                 {/* Bloque 1: Tipo de Seguro */}
                 <div className="form-section-block">
                   <div className="form-block-header">
@@ -999,11 +1050,15 @@ export default function LandingPage({ initialProduct, searchParams }: LandingPag
       <a
         className="whatsapp-floating-widget"
         href={defaultWhatsAppUrl}
-        target={whatsappNumber ? "_blank" : undefined}
-        rel={whatsappNumber ? "noreferrer" : undefined}
         aria-label="Contactar a Agustín Montes por WhatsApp para asesoramiento en seguros"
-        onClick={() => {
-          track("whatsapp_click", { insurance_product: form.product, cta_location: "floating_widget" });
+        onClick={(event) => {
+          if (!whatsappNumber) return;
+          event.preventDefault();
+          track(
+            "whatsapp_click",
+            { insurance_product: form.product, cta_location: "floating_widget" },
+            defaultWhatsAppUrl
+          );
         }}
       >
         <span className="whatsapp-floating-icon" aria-hidden="true">💬</span>
