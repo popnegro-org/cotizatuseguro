@@ -58,7 +58,7 @@ El endpoint envía estas propiedades estándar de contacto:
 
 El script `scripts/setup-hubspot-properties.ts` aprovisiona de forma idempotente el grupo `cotizatuseguro_leads` y las siguientes 11 propiedades. Solo crea elementos ausentes; nunca sobrescribe, archiva ni elimina propiedades existentes.
 
-- `insurance_product`: lista desplegable. El portal HubSpot conectado actualmente conserva los valores internos históricos `auto`, `moto`, `hogar`, `consorcio`, `bicicletas` y `caucion_alquiler`, además de otras opciones antiguas. El backend acepta `bicicleta` como identificador de producto y lo traduce a `bicicletas`; `caucion_alquiler` se envía sin alteraciones para respetar el enum existente.
+- `insurance_product`: lista desplegable. El portal HubSpot conectado actualmente conserva los valores internos históricos `auto`, `moto`, `hogar`, `consorcio`, `bicicletas` y `caucion_alquiler`, además de otras opciones antiguas. El backend envía los valores canónicos `bicicleta` y `caucion`. Las entradas históricas `caucion_alquiler` se normalizan a `caucion`.
 
 La definición objetivo del aprovisionador propone los seis valores canónicos `auto`, `moto`, `hogar`, `consorcio`, `bicicleta` y `caucion`. Como `insurance_product` ya existe en el portal y sus opciones no coinciden, `npm run hubspot:check-properties` debe reportarla como incompatible. El script no modifica opciones existentes. La migración de ese enum queda bloqueada hasta que se apruebe una actualización del esquema HubSpot y se evalúe su impacto en filtros, listas, workflows e informes. No cambiar el enum automáticamente.
 - `insurance_request_id`: identificador único de la solicitud.
