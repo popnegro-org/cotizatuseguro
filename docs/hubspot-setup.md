@@ -35,6 +35,12 @@ El cliente centraliza la versión en `lib/hubspot-api.ts`. La versión fijada es
 
 Las APIs CRM v1–v3 pasan a estado no soportado en septiembre de 2027. La migración se hace directamente a versionado por fecha; no se debe migrar a otra versión numérica como paso intermedio. Los endpoints de CRM Objects y Properties utilizados por este proyecto tienen rutas equivalentes en `2026-09`.
 
+### Validación obligatoria del portal antes de habilitar entregas
+
+La versión `2026-09` aplica a las escrituras por API las reglas administrativas de validación del portal. Antes de habilitar la entrega de leads en cada entorno, revisar en HubSpot **Configuración → Objetos → Contactos → Crear registro** y las reglas condicionales de propiedades obligatorias. Confirmar que el payload de CotizaTuSeguro incluye todos los campos que el portal exige para crear un contacto.
+
+Si HubSpot responde HTTP 400 por una regla de validación, el flujo clasifica la entrega como `needs_review` y no repite automáticamente el mismo payload. Corregir la configuración o el mapeo de campos con una prueba controlada antes de reactivar la entrega; no desactivar reglas del portal como solución automática.
+
 ## Persistencia, reintentos y rate limiting
 
 Configurar `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` en Preview y Production para persistencia durable y rate limiting. Configurar `LEAD_RETRY_SECRET` como secreto privado independiente para autorizar el endpoint de reintentos; no incluir su valor en el repositorio ni en URLs. Las solicitudes se conservan hasta 30 días. Los errores transitorios (429/5xx, timeout o red) permanecen en la cola `pending`; los rechazos permanentes pasan a `failed` y requieren reconciliación manual. Programar `POST /api/leads/retry` con `Authorization: Bearer <LEAD_RETRY_SECRET>` y verificar el resultado antes de depender de la recuperación automática.
