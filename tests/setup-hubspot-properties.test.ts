@@ -113,3 +113,34 @@ test("--check detecta opciones canónicas faltantes sin modificar la propiedad",
   assert.equal(exitCode, 1);
   assert.equal(calls.length, 12);
 });
+
+test("preserves the connected portal's legacy insurance_product options without writing", async () => {
+  const calls: Array<{ method: string; url: string }> = [];
+  const legacyOptions = [
+    "auto", "moto", "hogar", "comercio", "bicicletas", "vida",
+    "accidentes_personales", "art", "consorcio", "viajes", "caucion_alquiler"
+  ];
+  const fetchMock: typeof fetch = async (input, init) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    calls.push({ method, url });
+    if (url.endsWith("/groups/cotizatuseguro_leads")) {
+      return response(200, { name: "cotizatuseguro_leads" });
+    }
+    const name = decodeURIComponent(url.split("/").pop() ?? "");
+    const property = existingProperty(name);
+    if (name === "insurance_product") {
+      property.options = legacyOptions.map((value) => ({ value }));
+    }
+    return response(200, property);
+  };
+
+  const exitCode = await runProvisioning({
+    token: "test-token",
+    fetchImpl: fetchMock,
+    log: () => undefined
+  });
+
+  assert.equal(exitCode, 1, "legacy options must be reported as incompatible with the canonical target schema");
+  assert.equal(calls.every((call) => call.method === "GET"), true, "existing properties must never be mutated");
+});
