@@ -111,7 +111,10 @@ async function runProductEnumMigration(token: string, fetchImpl: typeof fetch, l
   };
 
   const existing = await read();
-  const structuralIssues = validateProperty(existing, { ...definition, options: [] });
+  const structuralIssues: string[] = [];
+  if (existing.type !== definition.type) structuralIssues.push(`tipo esperado ${definition.type}, recibido ${existing.type ?? "desconocido"}`);
+  if (existing.fieldType !== definition.fieldType) structuralIssues.push(`fieldType esperado ${definition.fieldType}, recibido ${existing.fieldType ?? "desconocido"}`);
+  if (existing.archived === true) structuralIssues.push("la propiedad está archivada");
   if (structuralIssues.length) {
     log(`INCOMPATIBLE: insurance_product: ${structuralIssues.join("; ")}. No se realizó ningún cambio.`);
     return 1;
