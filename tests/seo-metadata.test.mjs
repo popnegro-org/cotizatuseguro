@@ -79,8 +79,11 @@ test("homepage content clarifies the quote is not a policy or guaranteed coverag
   assert.match(page, /src={product.image.src}/);
   assert.match(page, /loading="lazy"/);
   assert.match(page, /className="assurance-editorial-image"/);
-  assert.match(page, /Ir al formulario/);
-  assert.doesNotMatch(page, /WhatsApp · Cotizar/);
+  const floatingWhatsApp = await readFile(new URL("../components/floating-whatsapp.tsx", import.meta.url), "utf8");
+  assert.match(page, /<FloatingWhatsApp \/>/);
+  assert.match(floatingWhatsApp, /aria-label="Contactar por WhatsApp"/);
+  assert.match(floatingWhatsApp, /href={WHATSAPP_URL}/);
+  assert.doesNotMatch(page, /Ir al formulario|WhatsApp · Cotizar/);
   assert.doesNotMatch(page, /Superintendencia de Seguros de la Nación|registro oficial de la SSN|matrícula|habilitación profesional/i);
   assert.doesNotMatch(page, /sin avales propietarios|Protección integral para consorcios/);
 });
