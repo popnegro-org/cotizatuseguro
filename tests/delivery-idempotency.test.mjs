@@ -2,11 +2,13 @@ import test, { afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { deliverLead, deliverStoredLead } from "../app/api/leads/delivery.ts";
 import { __setLeadStoreForTests } from "../app/api/leads/lead-store.ts";
+import { HUBSPOT_API_VERSION, HUBSPOT_CONTACTS_ENDPOINT, HUBSPOT_CONTACTS_SEARCH_ENDPOINT } from "../lib/hubspot-api.ts";
 
 const previousToken = process.env.HUBSPOT_ACCESS_TOKEN;
 
 afterEach(() => {
   mock.restoreAll();
+  __setLeadStoreForTests(undefined);
   if (previousToken === undefined) delete process.env.HUBSPOT_ACCESS_TOKEN;
   else process.env.HUBSPOT_ACCESS_TOKEN = previousToken;
 });
@@ -29,10 +31,16 @@ function lead(overrides = {}) {
   };
 }
 
+test("uses the pinned HubSpot date-based API version", () => {
+  assert.equal(HUBSPOT_API_VERSION, "2026-09");
+  assert.equal(HUBSPOT_CONTACTS_ENDPOINT, "https://api.hubapi.com/crm/objects/2026-09/contacts");
+  assert.equal(HUBSPOT_CONTACTS_SEARCH_ENDPOINT, "https://api.hubapi.com/crm/objects/2026-09/contacts/search");
+});
+
 test("reconciles a contact created before a lost response without creating a duplicate", async () => {
   process.env.HUBSPOT_ACCESS_TOKEN = "test-token-never-used";
   const fetchMock = mock.method(globalThis, "fetch", async (url, init) => {
-    assert.equal(url, "https://api.hubapi.com/crm/v3/objects/contacts/search");
+    assert.equal(url, HUBSPOT_CONTACTS_SEARCH_ENDPOINT);
     assert.equal(init.method, "POST");
     const body = JSON.parse(String(init.body));
     assert.equal(body.filterGroups[0].filters[0].propertyName, "insurance_request_id");
@@ -55,10 +63,10 @@ test("creates a contact only after reconciliation succeeds and finds no existing
     new Response(JSON.stringify({ id: "new-contact-43" }), { status: 201, headers: { "Content-Type": "application/json" } })
   ];
   const fetchMock = mock.method(globalThis, "fetch", async (url, init) => {
-    if (url === "https://api.hubapi.com/crm/v3/objects/contacts/search") {
+    if (url === HUBSPOT_CONTACTS_SEARCH_ENDPOINT) {
       assert.equal(init.method, "POST");
     } else {
-      assert.equal(url, "https://api.hubapi.com/crm/v3/objects/contacts");
+      assert.equal(url, HUBSPOT_CONTACTS_ENDPOINT);
       assert.equal(init.method, "POST");
     }
     return responses.shift();
@@ -99,7 +107,6 @@ test("fails closed when a retried lead has no stable HubSpot request ID", async 
   assert.equal(fetchMock.mock.callCount(), 0);
 });
 
-
 test("persists the first delivery attempt before contacting HubSpot and reconciles after a lost response", async () => {
   process.env.HUBSPOT_ACCESS_TOKEN = "test-token-never-used";
   const initial = lead({ attempts: 0 });
@@ -115,7 +122,7 @@ test("persists the first delivery attempt before contacting HubSpot and reconcil
     releaseLeadClaim: async () => {}
   });
   const fetchMock = mock.method(globalThis, "fetch", async (url) => {
-    assert.equal(url, "https://api.hubapi.com/crm/v3/objects/contacts/search");
+    assert.equal(url, HUBSPOT_CONTACTS_SEARCH_ENDPOINT);
     assert.equal(attemptPersistedBeforeSearch, true, "attempt must be durable before any outbound CRM request");
     return new Response(JSON.stringify({ results: [{ id: "contact-after-lost-response" }] }), {
       status: 200,
@@ -129,5 +136,37 @@ test("persists the first delivery attempt before contacting HubSpot and reconcil
   assert.equal(stored.attempts, 1);
   assert.equal(stored.status, "sent");
   assert.equal(fetchMock.mock.callCount(), 1, "existing contact must be reconciled without a duplicate create");
-  __setLeadStoreForTests(undefined);
+});
+
+
+test("fails closed on a successful search response with an unexpected shape", async () => {
+  process.env.HUBSPOT_ACCESS_TOKEN = "test-token-never-used";
+  const fetchMock = mock.method(globalThis, "fetch", async () =>
+    new Response(JSON.stringify({ data: [] }), { status: 200, headers: { "Content-Type": "application/json" } })
+  );
+
+  const result = await deliverLead(lead());
+  assert.deepEqual(result, {
+    status: "pending",
+    errorCode: "hubspot_reconciliation_invalid_response",
+    retryable: true
+  });
+  assert.equal(fetchMock.mock.callCount(), 1, "must not create a contact when the search response cannot be parsed safely");
+});
+
+test("keeps a contact creation pending when HubSpot omits the created record ID", async () => {
+  process.env.HUBSPOT_ACCESS_TOKEN = "test-token-never-used";
+  const responses = [
+    new Response(JSON.stringify({ results: [] }), { status: 200, headers: { "Content-Type": "application/json" } }),
+    new Response(JSON.stringify({}), { status: 201, headers: { "Content-Type": "application/json" } })
+  ];
+  const fetchMock = mock.method(globalThis, "fetch", async () => responses.shift());
+
+  const result = await deliverLead(lead());
+  assert.deepEqual(result, {
+    status: "pending",
+    errorCode: "hubspot_create_response_missing_id",
+    retryable: true
+  });
+  assert.equal(fetchMock.mock.callCount(), 2);
 });
