@@ -39,6 +39,7 @@ const properties: PropertyDefinition[] = [
 
 type RunOptions = {
   check?: boolean;
+  migrateProductEnum?: boolean;
   token?: string;
   fetchImpl?: typeof fetch;
   log?: (message: string) => void;
@@ -49,7 +50,7 @@ type HubSpotProperty = {
   fieldType?: string;
   groupName?: string;
   archived?: boolean;
-  options?: Array<{ value?: string }>;
+  options?: Array<Record<string, unknown> & { value?: string }>;
 };
 
 async function request(url: string, init: RequestInit, fetchImpl: typeof fetch): Promise<Response> {
@@ -66,7 +67,7 @@ async function request(url: string, init: RequestInit, fetchImpl: typeof fetch):
 
 async function hubspotRequest(
   path: string,
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PATCH",
   token: string,
   fetchImpl: typeof fetch,
   body?: unknown
@@ -103,6 +104,8 @@ export async function runProvisioning(options: RunOptions = {}): Promise<number>
   const fetchImpl = options.fetchImpl ?? fetch;
   const log = options.log ?? console.log;
   const check = options.check ?? false;
+  const migrateProductEnum = options.migrateProductEnum ?? false;
+  if (check && migrateProductEnum) throw new Error("No se pueden combinar --check y --migrate-product-enum.");
 
   if (!token) {
     log("Falta HUBSPOT_ACCESS_TOKEN. No se realizó ninguna llamada a HubSpot.");
@@ -158,8 +161,51 @@ export async function runProvisioning(options: RunOptions = {}): Promise<number>
     }
     if (!response.ok) throw new Error(`No se pudo consultar ${definition.name} (HTTP ${response.status}).`);
 
-    const existing = await response.json() as HubSpotProperty;
-    const issues = validateProperty(existing, definition);
+    let existing = await response.json() as HubSpotProperty;
+    let issues = validateProperty(existing, definition);
+
+    if (definition.name === "insurance_product" && migrateProductEnum) {
+      const structuralIssues = issues.filter((issue) => !issue.startsWith("opciones faltantes:"));
+      if (structuralIssues.length) {
+        log(`INCOMPATIBLE: insurance_product: ${structuralIssues.join("; ")}. No se modificó la propiedad existente.`);
+        failures += 1;
+        continue;
+      }
+
+      const currentOptions = existing.options ?? [];
+      const existingValues = new Set(currentOptions.map((option) => option.value));
+      const missingOptions = (definition.options ?? []).filter((option) => !existingValues.has(option.value));
+      if (missingOptions.length) {
+        const mergedOptions = [
+          ...currentOptions,
+          ...missingOptions.map((option) => ({
+            label: option.value === "bicicleta" ? "Bicicleta" : option.value === "caucion" ? "Caución" : option.label,
+            value: option.value,
+            displayOrder: currentOptions.length + (definition.options ?? []).indexOf(option),
+            hidden: false
+          }))
+        ];
+        const updateResponse = await hubspotRequest(
+          `/${encodeURIComponent(definition.name)}`,
+          "PATCH",
+          token,
+          fetchImpl,
+          { options: mergedOptions }
+        );
+        if (!updateResponse.ok) {
+          throw new Error(`No se pudo ampliar insurance_product (HTTP ${updateResponse.status}). No se reintentó con un esquema distinto.`);
+        }
+        log(`insurance_product: agregadas ${missingOptions.map((option) => option.value).join(", ")}; las ${currentOptions.length} opciones existentes se conservaron.`);
+
+        const verifyResponse = await hubspotRequest(`/${encodeURIComponent(definition.name)}`, "GET", token, fetchImpl);
+        if (!verifyResponse.ok) throw new Error(`No se pudo verificar insurance_product después de actualizar (HTTP ${verifyResponse.status}).`);
+        existing = await verifyResponse.json() as HubSpotProperty;
+        issues = validateProperty(existing, definition);
+      } else {
+        log("insurance_product: las opciones canónicas ya existen; no se realizó PATCH.");
+      }
+    }
+
     if (issues.length) {
       log(`INCOMPATIBLE: ${definition.name}: ${issues.join("; ")}. No se modificó la propiedad existente.`);
       failures += 1;
@@ -176,7 +222,7 @@ export async function runProvisioning(options: RunOptions = {}): Promise<number>
 
 const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  runProvisioning({ check: process.argv.includes("--check") })
+  runProvisioning({ check: process.argv.includes("--check"), migrateProductEnum: process.argv.includes("--migrate-product-enum") })
     .then((exitCode) => { process.exitCode = exitCode; })
     .catch((error: unknown) => {
       const message = error instanceof Error ? error.message : "Error desconocido de HubSpot.";
