@@ -111,7 +111,7 @@ async function runProductEnumMigration(token: string, fetchImpl: typeof fetch, l
   };
 
   const existing = await read();
-  const structuralIssues = validateProperty(existing, { ...definition, options: undefined });
+  const structuralIssues = validateProperty(existing, { ...definition, options: [] });
   if (structuralIssues.length) {
     log(`INCOMPATIBLE: insurance_product: ${structuralIssues.join("; ")}. No se realizó ningún cambio.`);
     return 1;
