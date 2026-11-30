@@ -265,7 +265,9 @@ test("accepts only the six PMV products and omits blank attribution", async (t) 
         city: "Godoy Cruz",
         product,
         details: detailsByProduct[product] || {},
-        attribution: { utm_source: "  ", utm_medium: "", gclid: "  " }
+        attribution: index === 0
+          ? { utm_source: "google", utm_medium: "cpc", utm_campaign: "qa-campaign", utm_content: "banner", utm_term: "seguro", gclid: "gclid-qa", fbclid: "fbclid-qa" }
+          : { utm_source: "  ", utm_medium: "", gclid: "  " }
       })
     });
     const response = await POST(request);
@@ -295,10 +297,23 @@ test("accepts only the six PMV products and omits blank attribution", async (t) 
   assert.equal(fetchMock.mock.callCount(), validProducts.length * 2, "each lead must reconcile before contact creation");
   assert.deepEqual(
     capturedPayloads.map(({ properties }) => properties.insurance_product),
-    validProducts.map((product) => product === "bicicleta" ? "bicicletas" : product)
+    validProducts.map((product) => product === "caucion_alquiler" ? "caucion" : product)
   );
-  for (const { properties } of capturedPayloads) {
+  const mapped = capturedPayloads[0].properties;
+  for (const key of ["insurance_product", "insurance_request_id", "insurance_request_details", "lead_source", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid"]) {
+    assert.equal(typeof mapped[key], "string", `missing HubSpot custom property: ${key}`);
+  }
+  assert.equal(mapped.lead_source, "google");
+  assert.equal(mapped.utm_source, "google");
+  assert.equal(mapped.utm_medium, "cpc");
+  assert.equal(mapped.utm_campaign, "qa-campaign");
+  assert.equal(mapped.utm_content, "banner");
+  assert.equal(mapped.utm_term, "seguro");
+  assert.equal(mapped.gclid, "gclid-qa");
+  assert.equal(mapped.fbclid, "fbclid-qa");
+  for (const [index, { properties }] of capturedPayloads.entries()) {
     assert.equal(properties.city, "Godoy Cruz", "locality should be sent to HubSpot");
+    if (index === 0) continue;
     assert.equal(properties.lead_source, "direct");
     for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid"]) {
       assert.equal(Object.hasOwn(properties, key), false, `unexpected blank attribution property: ${key}`);
