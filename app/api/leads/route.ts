@@ -180,8 +180,8 @@ export async function POST(request: NextRequest) {
     firstname,
     phone,
     lifecyclestage: "lead",
-    // HubSpot portal enum uses the plural stored value for bicycles.
-    insurance_product: data.product === "bicicleta" ? "bicicletas" : data.product,
+    // Keep HubSpot's stored enum aligned with the canonical CRM schema.
+    insurance_product: data.product === "caucion_alquiler" ? "caucion" : data.product,
     insurance_request_id: requestId,
     insurance_request_details: formatInsuranceRequestDetails(data),
     lead_source: data.attribution.utm_source?.trim() || "direct",
