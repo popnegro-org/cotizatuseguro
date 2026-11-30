@@ -1,6 +1,7 @@
 import { pathToFileURL } from "node:url";
+import { HUBSPOT_CONTACT_PROPERTIES_ENDPOINT } from "../lib/hubspot-api.ts";
 
-const API_BASE = "https://api.hubapi.com/crm/v3/properties/contacts";
+const API_BASE = HUBSPOT_CONTACT_PROPERTIES_ENDPOINT;
 const GROUP_NAME = "cotizatuseguro_leads";
 const PRODUCT_OPTIONS = ["auto", "moto", "hogar", "consorcio", "bicicleta", "caucion"] as const;
 
@@ -78,7 +79,7 @@ async function hubspotRequest(
 
   if (response.status === 401 || response.status === 403) {
     const scope = method === "GET" ? "crm.schemas.contacts.read" : "crm.schemas.contacts.write";
-    throw new Error(`HubSpot rechazó ${method} (HTTP ${response.status}). Verificá el scope ${scope} de la Private App.`);
+    throw new Error(`HubSpot rechazó ${method} (HTTP ${response.status}). Verificá el scope ${scope} de la credencial configurada.`);
   }
   return response;
 }
