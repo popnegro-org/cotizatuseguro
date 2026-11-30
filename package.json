@@ -12,7 +12,8 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "hubspot:setup-properties": "node --experimental-strip-types scripts/setup-hubspot-properties.ts",
-    "hubspot:check-properties": "node --experimental-strip-types scripts/setup-hubspot-properties.ts --check"
+    "hubspot:check-properties": "node --experimental-strip-types scripts/setup-hubspot-properties.ts --check",
+    "hubspot:migrate-product-enum": "node --experimental-strip-types scripts/setup-hubspot-properties.ts --migrate-product-enum"
   },
   "dependencies": {
     "@upstash/ratelimit": "2.0.8",
