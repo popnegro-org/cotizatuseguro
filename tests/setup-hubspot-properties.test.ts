@@ -144,3 +144,96 @@ test("preserves the connected portal's legacy insurance_product options without 
   assert.equal(exitCode, 1, "legacy options must be reported as incompatible with the canonical target schema");
   assert.equal(calls.every((call) => call.method === "GET"), true, "existing properties must never be mutated");
 });
+
+test("migration adds canonical enum options and preserves every existing option", async () => {
+  const legacyOptions = [
+    { value: "auto", label: "Autos", displayOrder: 0, hidden: false },
+    { value: "moto", label: "Motos", displayOrder: 1, hidden: false },
+    { value: "hogar", label: "Hogar", displayOrder: 2, hidden: false },
+    { value: "comercio", label: "Comercios", displayOrder: 3, hidden: false },
+    { value: "bicicletas", label: "Bicicletas", displayOrder: 4, hidden: false },
+    { value: "vida", label: "Vida", displayOrder: 5, hidden: false },
+    { value: "accidentes_personales", label: "Accidentes personales", displayOrder: 6, hidden: false },
+    { value: "art", label: "ART", displayOrder: 7, hidden: false },
+    { value: "consorcio", label: "Consorcio", displayOrder: 8, hidden: false },
+    { value: "viajes", label: "Viajes", displayOrder: 9, hidden: false },
+    { value: "caucion_alquiler", label: "Caución alquiler", displayOrder: 10, hidden: false }
+  ];
+  let currentOptions = structuredClone(legacyOptions);
+  const calls: Array<{ method: string; url: string; body?: Record<string, unknown> }> = [];
+  const fetchMock: typeof fetch = async (input, init) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    const body = typeof init?.body === "string" ? JSON.parse(init.body) as Record<string, unknown> : undefined;
+    calls.push({ method, url, body });
+    if (url.endsWith("/groups/cotizatuseguro_leads")) return response(200, { name: "cotizatuseguro_leads" });
+    const name = decodeURIComponent(url.split("/").pop() ?? "");
+    if (name === "insurance_product") {
+      if (method === "PATCH") {
+        currentOptions = body?.options as typeof currentOptions;
+        return response(200, { ...existingProperty(name), options: currentOptions });
+      }
+      return response(200, { ...existingProperty(name), options: currentOptions });
+    }
+    return response(200, existingProperty(name));
+  };
+
+  const exitCode = await runProvisioning({
+    migrateProductEnum: true,
+    token: "test-token",
+    fetchImpl: fetchMock,
+    log: () => undefined
+  });
+
+  assert.equal(exitCode, 0);
+  const patches = calls.filter((call) => call.method === "PATCH");
+  assert.equal(patches.length, 1);
+  assert.deepEqual(patches[0].body?.options, currentOptions);
+  assert.deepEqual(currentOptions.slice(0, legacyOptions.length), legacyOptions);
+  assert.deepEqual(
+    currentOptions.map((option) => option.value),
+    [...legacyOptions.map((option) => option.value), "bicicleta", "caucion"]
+  );
+  assert.equal(calls.filter((call) => call.method === "GET" && call.url.endsWith("/insurance_product")).length, 2,
+    "migration must re-read the property after PATCH");
+});
+
+test("migration is idempotent and does not PATCH when canonical options already exist", async () => {
+  const calls: string[] = [];
+  const fetchMock: typeof fetch = async (input, init) => {
+    const url = String(input);
+    calls.push(init?.method ?? "GET");
+    if (url.endsWith("/groups/cotizatuseguro_leads")) return response(200, { name: "cotizatuseguro_leads" });
+    const name = decodeURIComponent(url.split("/").pop() ?? "");
+    return response(200, existingProperty(name));
+  };
+  const exitCode = await runProvisioning({
+    migrateProductEnum: true,
+    token: "test-token",
+    fetchImpl: fetchMock,
+    log: () => undefined
+  });
+  assert.equal(exitCode, 0);
+  assert.equal(calls.includes("PATCH"), false);
+});
+
+test("migration refuses to PATCH when the existing product property has an incompatible type", async () => {
+  const calls: string[] = [];
+  const fetchMock: typeof fetch = async (input, init) => {
+    const url = String(input);
+    calls.push(init?.method ?? "GET");
+    if (url.endsWith("/groups/cotizatuseguro_leads")) return response(200, { name: "cotizatuseguro_leads" });
+    const name = decodeURIComponent(url.split("/").pop() ?? "");
+    const property = existingProperty(name);
+    if (name === "insurance_product") property.type = "string";
+    return response(200, property);
+  };
+  const exitCode = await runProvisioning({
+    migrateProductEnum: true,
+    token: "test-token",
+    fetchImpl: fetchMock,
+    log: () => undefined
+  });
+  assert.equal(exitCode, 1);
+  assert.equal(calls.includes("PATCH"), false);
+});
