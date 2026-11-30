@@ -16,7 +16,7 @@ Para el flujo de entrega y recuperación de leads:
 Para aprovisionar y verificar las 11 propiedades personalizadas:
 
 - `crm.schemas.contacts.read`: leer grupos y propiedades.
-- `crm.schemas.contacts.write`: crear el grupo o las propiedades que falten.
+- `crm.schemas.contacts.write`: crear el grupo o las propiedades que falten y ampliar de forma aditiva las opciones de `insurance_product`.
 
 **Los cuatro scopes son necesarios para ejecutar tanto el flujo de leads como el script de aprovisionamiento.** No se requieren permisos de borrado ni archivado. Si falta el permiso de lectura de contactos, HubSpot puede responder HTTP 403 durante la reconciliación y la solicitud permanecerá en `pending` por seguridad: la aplicación no repetirá una creación cuando no pueda descartar que el contacto ya exista.
 
@@ -32,6 +32,7 @@ El cliente centraliza la versión en `lib/hubspot-api.ts`. La versión fijada es
 | Crear grupo de propiedades | `POST /crm/properties/2026-09/contacts/groups` |
 | Leer propiedad | `GET /crm/properties/2026-09/contacts/{propertyName}` |
 | Crear propiedad | `POST /crm/properties/2026-09/contacts` |
+| Actualizar opciones de propiedad | `PATCH /crm/properties/2026-09/contacts/{propertyName}` |
 
 Las APIs CRM v1–v3 pasan a estado no soportado en septiembre de 2027. La migración se hace directamente a versionado por fecha; no se debe migrar a otra versión numérica como paso intermedio. Los endpoints de CRM Objects y Properties utilizados por este proyecto tienen rutas equivalentes en `2026-09`.
 
@@ -60,7 +61,7 @@ El script `scripts/setup-hubspot-properties.ts` aprovisiona de forma idempotente
 
 - `insurance_product`: lista desplegable. El portal HubSpot conectado actualmente conserva los valores internos históricos `auto`, `moto`, `hogar`, `consorcio`, `bicicletas` y `caucion_alquiler`, además de otras opciones antiguas. El backend envía los valores canónicos `bicicleta` y `caucion`. Las entradas históricas `caucion_alquiler` se normalizan a `caucion`.
 
-La definición objetivo del aprovisionador propone los seis valores canónicos `auto`, `moto`, `hogar`, `consorcio`, `bicicleta` y `caucion`. Como `insurance_product` ya existe en el portal y sus opciones no coinciden, `npm run hubspot:check-properties` debe reportarla como incompatible. El script no modifica opciones existentes. La migración de ese enum queda bloqueada hasta que se apruebe una actualización del esquema HubSpot y se evalúe su impacto en filtros, listas, workflows e informes. No cambiar el enum automáticamente.
+La definición objetivo del aprovisionador utiliza los seis valores canónicos `auto`, `moto`, `hogar`, `consorcio`, `bicicleta` y `caucion`. La migración aprobada agrega únicamente `bicicleta` y `caucion` al enum existente mediante PATCH, conservando todas las opciones históricas y sus metadatos. No elimina, renombra, oculta ni reordena opciones existentes. El comando dedicado solo modifica `insurance_product`; no crea ni cambia otras propiedades.
 - `insurance_request_id`: identificador único de la solicitud.
 - `insurance_request_details`: texto de varias líneas legible en la ficha del contacto. Incluye producto, provincia, localidad y datos específicos del riesgo; límite de 900 caracteres.
 - `lead_source`: origen del lead; usa `direct` cuando no hay UTM source.
@@ -77,7 +78,14 @@ npm run hubspot:setup-properties
 npm run hubspot:check-properties
 ```
 
-El primer comando crea solo el grupo y las propiedades que falten. El segundo es de solo lectura y devuelve código distinto de cero si detecta propiedades faltantes o incompatibles. No ejecutar el aprovisionamiento contra producción sin confirmar que la credencial y el portal corresponden al entorno esperado.
+El primer comando crea solo el grupo y las propiedades que falten. El segundo es de solo lectura y devuelve código distinto de cero si detecta propiedades faltantes o incompatibles. Para ejecutar la migración aditiva autorizada del enum en el portal seleccionado:
+
+```bash
+npm run hubspot:migrate-product-enum
+npm run hubspot:check-properties
+```
+
+El comando de migración consulta `insurance_product`, conserva el arreglo completo de opciones existente, agrega solo los valores canónicos ausentes y vuelve a leer la propiedad para verificar el resultado. No toca otras propiedades, registros de contactos, workflows ni listas. Requiere `crm.schemas.contacts.read` y `crm.schemas.contacts.write`. Confirmar que la credencial corresponde al portal deseado antes de ejecutarlo; no ejecutar contra producción sin comprobar explícitamente el entorno.
 
 ## Verificación funcional
 
