@@ -5,6 +5,7 @@ import { NextRequest } from "next/server.js";
 import { POST } from "../app/api/leads/route.ts";
 import { __setRateLimitForTests } from "../app/api/leads/rate-limit.ts";
 import { __setLeadStoreForTests, retryDelayMs } from "../app/api/leads/lead-store.ts";
+import { HUBSPOT_CONTACTS_ENDPOINT } from "../lib/hubspot-api.ts";
 
 let storedLeads;
 let claimedLeads;
@@ -96,7 +97,7 @@ test("creates a lead using HubSpot properties without calling the live CRM", asy
   let captured;
   const fetchMock = mock.method(globalThis, "fetch", async (url, init) => {
     if (String(url).endsWith("/contacts/search")) return new Response(JSON.stringify({ results: [] }), { status: 200 });
-    assert.equal(url, "https://api.hubapi.com/crm/v3/objects/contacts");
+    assert.equal(url, HUBSPOT_CONTACTS_ENDPOINT);
     assert.equal(init.method, "POST");
     assert.equal(init.headers.Authorization, "Bearer test-token-never-used");
     assert.equal(storedLeads.size, 1, "lead must be persisted before contacting HubSpot");
