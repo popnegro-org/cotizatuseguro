@@ -8,9 +8,11 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs tests/*.test.ts",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "hubspot:setup-properties": "node --experimental-strip-types scripts/setup-hubspot-properties.ts",
+    "hubspot:check-properties": "node --experimental-strip-types scripts/setup-hubspot-properties.ts --check"
   },
   "dependencies": {
     "@upstash/ratelimit": "2.0.8",
