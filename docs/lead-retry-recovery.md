@@ -8,21 +8,21 @@ El worker procesa hasta 3 solicitudes vencidas por ejecución, de forma secuenci
 
 Al corte de auditoría del 2026-11-29, la cola productiva contiene seis registros `pending` con último error `hubspot_reconciliation_http_403`. Existe además un registro separado en estado `sent`, que no forma parte de la cola pendiente. Recontar la cola al iniciar cualquier recuperación; no asumir que el total seguirá siendo seis.
 
-La cola productiva debe mantenerse sin reintentos hasta confirmar los scopes reales de la Private App que corresponde al token `HUBSPOT_ACCESS_TOKEN` de Vercel.
+La cola productiva debe mantenerse sin reintentos hasta confirmar los scopes reales de la credencial de servidor (preferentemente Service Key) configurada como `HUBSPOT_ACCESS_TOKEN` en Vercel.
 
 ## Scopes mínimos
 
 - `crm.objects.contacts.write`: creación de contactos.
 - `crm.objects.contacts.read`: búsqueda/reconciliación previa a toda entrega procesada por el flujo actual.
 
-La autorización OAuth del conector HubSpot no demuestra los scopes de la Private App configurada en Vercel. Verificar la Private App en HubSpot directamente. No copiar tokens a terminales compartidas, logs, issues o chat.
+La conexión OAuth del conector HubSpot no demuestra los scopes de la credencial configurada en Vercel. Verificar la Service Key o el token de aplicación usado por el runtime directamente en HubSpot. No copiar tokens a terminales compartidas, logs, issues o chat.
 
 ## Procedimiento para los registros existentes
 
 1. Mantener desactivada la variable de repositorio `LEAD_RETRY_ENABLED`.
-2. Confirmar en la Private App los dos scopes anteriores. Si falta `contacts.read`, agregar solo ese permiso; renovar el token únicamente si HubSpot lo exige y actualizarlo directamente en Vercel Production/Preview.
-3. Validar la credencial productiva con una operación autenticada de solo lectura sobre el endpoint de búsqueda de contactos. No llamar a `POST /crm/v3/objects/contacts` ni al formulario público.
-4. Obtener el conjunto actual de IDs desde el índice de pendientes de Redis y consultar individualmente cada `insurance_request_id` con la credencial productiva:
+2. Confirmar en la credencial de servidor los dos scopes anteriores. Si falta `crm.objects.contacts.read`, corregir el alcance de la credencial y actualizarla directamente en Vercel Preview/Production si HubSpot emite una nueva.
+3. Validar la credencial productiva con una operación autenticada de solo lectura sobre el endpoint `POST /crm/objects/2026-09/contacts/search`. No llamar a `POST /crm/objects/2026-09/contacts` ni al formulario público.
+4. Obtener el conjunto actual de IDs desde el índice de pendientes de Redis y consultar individualmente cada `insurance_request_id` mediante `POST /crm/objects/2026-09/contacts/search` con la credencial productiva:
    - **HTTP 200 y exactamente un resultado:** clasificar como `matched`. El worker existente podrá reconciliarlo a `sent` después de una habilitación controlada; no modificar Redis manualmente.
    - **HTTP 200 y cero resultados:** conservarlo como `pending`. No crear durante esta fase de auditoría; el worker normal podrá procesarlo luego de una nueva búsqueda exitosa.
    - **Más de un resultado:** detener ese registro y derivarlo a revisión manual; no elegir un contacto automáticamente.
