@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { products, type FormProductId } from "../content/site";
+import { useAnalyticsConsentOptional } from "./consent-provider";
 
 type SiteHeaderProps = {
   activePath?: string;
@@ -123,6 +124,8 @@ export function SiteHeader({
 }
 
 export function SiteFooter({ quoteHref = "/#cotizar", onQuoteClick, onProductClick }: SiteFooterProps) {
+  const consent = useAnalyticsConsentOptional();
+
   return (
     <footer className="site-footer">
       <div className="container footer-layout">
@@ -147,7 +150,8 @@ export function SiteFooter({ quoteHref = "/#cotizar", onQuoteClick, onProductCli
         <span>© {new Date().getFullYear()} Agustín Montes · Mendoza, Argentina</span>
         <div className="footer-bottom-links">
           <Link href="/privacidad">Política de privacidad</Link>
-          <a href="https://wa.me/5492616706710" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7F203D] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1C1A18]">Powered by SmartWeb</a>
+          <button type="button" onClick={consent?.openPreferences} className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7F203D] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1C1A18]">Preferencias de privacidad</button>
+          <a href="mailto:smartwebmendoza@gmail.com" className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7F203D] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1C1A18]">Powered by SmartWeb</a>
         </div>
       </div>
     </footer>
