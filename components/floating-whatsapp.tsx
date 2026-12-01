@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-const WHATSAPP_URL = "https://wa.me/5492616706710";
+const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_BUSINESS_NUMBER?.replace(/\D/g, "");
 
 export function FloatingWhatsApp() {
   const [visible, setVisible] = useState(false);
@@ -23,12 +23,12 @@ export function FloatingWhatsApp() {
     return () => window.removeEventListener("scroll", revealOnFirstScroll);
   }, []);
 
-  if (!visible) return null;
+  if (!visible || !whatsappNumber) return null;
 
   return (
     <a
       className="floating-whatsapp"
-      href={WHATSAPP_URL}
+      href={`https://wa.me/${whatsappNumber}`}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Contactar por WhatsApp"
